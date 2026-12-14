@@ -1,0 +1,8 @@
+{
+  "settings": {"language": "pl", "format": "ogg", "tts_engine": "voxcpm2",
+               "voice": {"opis_glosu": "a middle-aged man, calm deep voice, slow pace"}},
+  "items": [
+    {"id": "wstep", "text": "Witaj w Szeptunie. To jest przykładowa narracja wygenerowana z pliku."},
+    {"id": "koniec", "text": "To już koniec przykładu.", "opis_glosu": "a young woman, cheerful voice"}
+  ]
+}

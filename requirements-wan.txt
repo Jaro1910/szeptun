@@ -1,0 +1,15 @@
+# Srodowisko venv_wan: Wan 2.2 i2v. torch instalowany osobno (./instaluj.sh klipy). Wersje sprawdzone razem.
+diffusers==0.38.0
+transformers==5.11.0
+tokenizers==0.22.2
+accelerate==1.14.0
+safetensors==0.8.0
+sentencepiece==0.2.1
+einops==0.8.2
+ftfy==6.3.1
+sageattention==1.0.6
+imageio==2.37.3
+imageio-ffmpeg==0.6.0
+av==17.1.0
+pillow>=10.0
+numpy>=1.26

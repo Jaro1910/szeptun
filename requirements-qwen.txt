@@ -1,0 +1,9 @@
+# Srodowisko venv_qwen: lokalny Qwen-Image 2.1. torch instalowany osobno (./instaluj.sh klipy --qwen).
+accelerate==1.15.0
+diffusers @ git+https://github.com/huggingface/diffusers@0377f0c1b34e3ff313d41edad1bd79c2ed8bb5ec
+transformers==5.17.0
+safetensors==0.8.0
+fastapi>=0.110
+uvicorn>=0.29
+pydantic>=2.6
+pillow>=10.0

@@ -1,0 +1,8 @@
+{
+  "settings": {"model": "sa3-medium", "format": "ogg"},
+  "items": [
+    {"id": "deszcz", "prompt": "steady rain on a tin roof, distant thunder", "duration": 10},
+    {"id": "drzwi", "prompt": "old wooden door creaking open slowly", "duration": 4},
+    {"id": "kroki", "prompt": "footsteps on gravel, steady walk", "duration": 6, "model": "sa3-small-sfx"}
+  ]
+}

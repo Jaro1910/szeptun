@@ -1,0 +1,18 @@
+# ustawienia i klucze
+.env
+klipy_ustawienia.json
+szeptun_studio_config.json
+# srodowiska, modele, programy obok
+venv*/
+modele/
+zewnetrzne/
+# wyniki i dane uzytkownika
+output/
+projekty/
+logi/
+*.log
+voices/*
+!voices/README.md
+__pycache__/
+*.pyc
+.ruff_cache/

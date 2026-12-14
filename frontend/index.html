@@ -1,0 +1,2200 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Szeptun — Pro Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=IBM+Plex+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#0d0e11;--bg2:#13151a;--bg3:#1a1d24;--bg4:#21252e;
+    --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.12);
+    --text:#e8e6df;--muted:#6b6d75;--muted2:#9a9ca5;
+    --book:#f0a050;--book2:#7a4a15;--song:#3ecfaa;--song2:#0f4a3a;
+    --accent:#7c5cfc;--red:#e05a5a;--green:#5ac98a;
+    --mono:'IBM Plex Mono',monospace;--sans:'DM Sans',sans-serif;--display:'Syne',sans-serif;
+    --radius:8px;
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:13px;min-height:100vh;overflow-x:hidden;}
+  body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;background-image:linear-gradient(rgba(255,255,255,0.012) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.012) 1px,transparent 1px);background-size:40px 40px;}
+  .app{position:relative;z-index:1;display:grid;grid-template-rows:auto 1fr;height:100vh;}
+  .topbar{display:flex;align-items:center;gap:20px;padding:0 24px;height:52px;background:var(--bg2);border-bottom:1px solid var(--border);}
+  .logo{font-family:var(--display);font-weight:800;font-size:17px;letter-spacing:-0.3px;color:var(--text);display:flex;align-items:center;gap:8px;}
+  .logo-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:pulse 2s infinite;}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+  .sep{width:1px;height:20px;background:var(--border);}
+  .mode-tabs{display:flex;background:var(--bg3);border-radius:6px;padding:3px;gap:2px;}
+  .mode-tab{font-family:var(--display);font-weight:600;font-size:12px;padding:5px 14px;border-radius:4px;cursor:pointer;color:var(--muted);border:none;background:transparent;transition:all .2s;letter-spacing:.5px;}
+  .mode-tab.book.active{background:var(--book2);color:var(--book);}
+  .mode-tab.song.active{background:var(--song2);color:var(--song);}
+  .mode-tab.json.active{background:rgba(79,195,247,.15);color:#4fc3f7;}
+  .mode-tab.postprocess.active{background:rgba(124,92,252,.15);color:var(--accent);}
+  .mode-tab.fx.active{background:rgba(224,160,108,.15);color:#e0a06c;}
+  .editor-mode-badge.fx{background:rgba(224,160,108,.15);color:#e0a06c;}
+  .gen-btn.fx{background:linear-gradient(135deg,#8a4f22,#e0a06c);color:#1a0a00;}
+  .queue-item-mode.fx{color:#e0a06c;}
+  .progress-fill.fx{background:#e0a06c;}
+  .waveform-bar.fx{background:#e0a06c;}
+  /* karta FX: dwa tryby (menu / plik JSON), pozostale edytory ukryte */
+  .main.fx #book-editor, .main.fx #json-editor, .main.fx #song-editor, .main.fx #postprocess-editor{display:none;}
+  .main:not(.fx) #fx-editor{display:none;}
+  .main.fx-json .fx-tylko-menu, .main:not(.fx-json) .fx-tylko-json{display:none !important;}
+  #fx-params .engine-tab.active{background:rgba(224,160,108,.15);border-color:#e0a06c;color:#e0a06c;}
+  .fx-ust{color:#e0a06c;width:250px;flex-shrink:0;font-size:10px;}
+  .fx-info{flex-basis:100%;font-size:10px;padding:2px 0 0 78px;user-select:text;white-space:pre-wrap;word-break:break-word;}
+  .mode-tab.timestamps.active{background:rgba(255,183,77,.15);color:#ffb74d;}
+  /* zakladka Timestampy: wlasny przycisk i edytor, pozostale edytory ukryte; jej edytor ukryty w innych zakladkach */
+  .main.timestamps .gen-wrapper, .main.timestamps #book-editor, .main.timestamps #json-editor, .main.timestamps #song-editor, .main.timestamps #postprocess-editor{display:none;}
+  .main:not(.timestamps) #timestamps-editor{display:none;}
+  /* zakladki klipu video: wspolny panel i lista scen */
+  .mode-tab.klip.active{background:rgba(229,115,115,.15);color:#ef9a9a;}
+  .main.klip .gen-wrapper, .main.klip #book-editor, .main.klip #json-editor, .main.klip #song-editor, .main.klip #postprocess-editor{display:none;}
+  .main:not(.klip) #klip-editor{display:none;}
+  .kbtn{padding:7px 10px;border-radius:6px;border:1px solid var(--border2);background:var(--bg4);color:#ef9a9a;cursor:pointer;font-family:var(--mono);font-size:11px;}
+  .kbtn.glowny{width:100%;padding:11px;background:linear-gradient(135deg,#a33,#ef9a9a);color:#1a0505;font-weight:700;border:none;font-size:13px;}
+  .kbtn:disabled{opacity:.5;cursor:not-allowed;}
+  #klip-params .k-tylko{display:none;}
+  .main.ksceny-aktywny #klip-params .k-tylko.ksceny{display:block;}
+  .main.kkeyframes-aktywny #klip-params .k-tylko.kkeyframes{display:block;}
+  .main.kruch-aktywny #klip-params .k-tylko.kruch{display:block;}
+  .main.kklipy-aktywny #klip-params .k-tylko.kklipy{display:block;}
+  .main.kmontaz-aktywny #klip-params .k-tylko.kmontaz{display:block;}
+  .kscena{display:grid;grid-template-columns:22px 260px 1fr;gap:10px;padding:10px 16px;border-bottom:1px solid var(--border);}
+  .main.ksceny-aktywny .kscena{grid-template-columns:22px 0 1fr;}   /* karta Sceny: sam scenariusz, bez obrazow */
+  .kscena img,.kscena video{width:260px;height:150px;object-fit:cover;border-radius:6px;background:var(--bg3);display:block;}
+  .kscena textarea{font-family:var(--mono);font-size:11px;min-height:54px;width:100%;}
+  .kmeta{font-family:var(--mono);font-size:10px;color:var(--muted2);display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px;}
+  .kglos{padding:1px 6px;border-radius:4px;background:var(--bg4);color:#ffb74d;}
+  .kbrak{width:260px;height:150px;border-radius:6px;background:var(--bg3);display:flex;align-items:center;justify-content:center;color:var(--muted);font-family:var(--mono);font-size:10px;}
+  #k-log{font-family:var(--mono);font-size:10px;color:var(--muted2);white-space:pre-wrap;max-height:260px;overflow-y:auto;background:var(--bg3);border-radius:6px;padding:8px;margin:0;}
+  .editor-mode-badge.json{background:rgba(79,195,247,.15);color:#4fc3f7;}
+  .editor-mode-badge.postprocess{background:rgba(124,92,252,.15);color:var(--accent);}
+  .gen-btn.json{background:linear-gradient(135deg,#1a7fb5,#4fc3f7);}
+  .gen-btn.postprocess{background:linear-gradient(135deg,#4c33b0,#7c5cfc);color:#0d0620;}
+  .queue-item-mode.postprocess{color:var(--accent);}
+  .progress-fill.postprocess{background:var(--accent);}
+  .waveform-bar.postprocess{background:var(--accent);}
+  .json-item{display:flex;align-items:center;gap:8px;padding:5px 8px;border-bottom:1px solid var(--border);font-family:var(--mono);font-size:11px;}
+  .json-item .st{width:70px;flex-shrink:0;}
+  .json-item .st.queued{color:var(--muted);}
+  .json-item .st.processing{color:#4fc3f7;}
+  .json-item .st.done{color:#7bd88f;}
+  .json-item .st.failed{color:#e57373;}
+  .json-item .fid{color:var(--muted2);width:150px;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;}
+  .json-item .txt{color:var(--muted);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .mode-tab:not(.active):hover{color:var(--muted2);background:var(--bg4);}
+  .topbar-right{margin-left:auto;display:flex;align-items:center;gap:10px;}
+  .badge{font-family:var(--mono);font-size:10px;padding:3px 8px;border-radius:4px;border:1px solid var(--border2);color:var(--muted2);}
+  .badge.online{border-color:rgba(90,201,138,.4);color:var(--green);}
+  .badge.offline{border-color:rgba(224,90,90,.4);color:var(--red);}
+  .main{display:grid;grid-template-columns:340px 1fr 300px;overflow:hidden;}
+  .panel{background:var(--bg2);border-right:1px solid var(--border);overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;}
+  .panel:last-child{border-right:none;border-left:1px solid var(--border);}
+  .panel-title{font-family:var(--display);font-weight:700;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);padding:14px 16px 10px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+  .panel-title span{color:var(--muted2);font-family:var(--mono);font-size:9px;letter-spacing:1px;font-weight:400;}
+  .section{padding:14px 16px;border-bottom:1px solid var(--border);}
+  .section-label{font-family:var(--mono);font-size:10px;font-weight:500;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:10px;display:flex;align-items:center;gap:6px;}
+  .section-label::after{content:'';flex:1;height:1px;background:var(--border);}
+  .field{margin-bottom:10px;}
+  .field-label{font-family:var(--mono);font-size:10px;color:var(--muted2);margin-bottom:5px;display:flex;justify-content:space-between;}
+  .field-value{font-family:var(--mono);font-size:11px;color:var(--text);}
+  textarea,select,input[type=text],input[type=number]{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);font-family:var(--sans);font-size:12.5px;padding:8px 10px;resize:none;outline:none;transition:border-color .15s;}
+  textarea:focus,select:focus,input:focus{border-color:var(--border2);}
+  select{appearance:none;cursor:pointer;}
+  textarea{line-height:1.6;}
+  .slider-row{display:flex;align-items:center;gap:10px;}
+  input[type=range]{flex:1;height:3px;appearance:none;background:var(--bg4);border-radius:2px;outline:none;cursor:pointer;}
+  input[type=range].book::-webkit-slider-thumb{background:var(--book);}
+  input[type=range].song::-webkit-slider-thumb{background:var(--song);}
+  input[type=range]::-webkit-slider-thumb{appearance:none;width:13px;height:13px;border-radius:50%;background:var(--accent);border:2px solid var(--bg);cursor:pointer;}
+  .chips{display:flex;flex-wrap:wrap;gap:5px;}
+  .chip{font-family:var(--mono);font-size:10px;padding:4px 10px;border-radius:4px;border:1px solid var(--border2);color:var(--muted2);cursor:pointer;transition:all .15s;}
+  .chip:hover{color:var(--text);}
+  .chip.active.book{background:var(--book2);border-color:var(--book);color:var(--book);}
+  .chip.active.song{background:var(--song2);border-color:var(--song);color:var(--song);}
+  .seed-row{display:flex;gap:6px;align-items:center;}
+  .seed-row input{flex:1;font-family:var(--mono);font-size:11px;}
+  .seed-lock{width:30px;height:30px;border-radius:6px;border:1px solid var(--border2);background:var(--bg3);color:var(--muted2);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;transition:all .15s;flex-shrink:0;}
+  .seed-lock.locked{background:rgba(124,92,252,.15);border-color:var(--accent);color:var(--accent);}
+  .gen-wrapper{padding:14px 16px;margin-top:auto;}
+  .gen-btn{width:100%;padding:13px;border:none;border-radius:var(--radius);font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:.5px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden;}
+  .gen-btn.book{background:linear-gradient(135deg,#c86e20,#f0a050);color:#1a0a00;}
+  .gen-btn.song{background:linear-gradient(135deg,#0a8a6a,#3ecfaa);color:#001a14;}
+  .gen-btn:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.08);}
+  .gen-btn:disabled{opacity:.6;cursor:not-allowed;}
+  .gen-btn::after{content:'';position:absolute;inset:0;background:linear-gradient(rgba(255,255,255,.08),transparent);}
+  .editor-panel{display:flex;flex-direction:column;overflow:hidden;}
+  .editor-topbar{display:flex;align-items:center;padding:10px 16px;gap:10px;border-bottom:1px solid var(--border);}
+  .editor-mode-badge{font-family:var(--mono);font-size:10px;letter-spacing:1px;text-transform:uppercase;padding:3px 9px;border-radius:4px;font-weight:500;}
+  .editor-mode-badge.book{background:var(--book2);color:var(--book);}
+  .editor-mode-badge.song{background:var(--song2);color:var(--song);}
+  .editor-stats{margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--muted);display:flex;gap:14px;}
+  .editor-area{flex:1;overflow:hidden;display:flex;flex-direction:column;}
+  .main.song #book-editor, .main.song #json-editor, .main.postprocess #book-editor{display:none;}   /* karta piosenki: bez pola tekstu ksiazki i podpowiedzi JSON - tekst piosenki od gory */
+  .text-editor{flex:1;background:transparent;border:none;outline:none;font-family:var(--sans);font-size:14px;line-height:1.8;color:var(--text);padding:24px 28px;resize:none;caret-color:var(--accent);}
+  .lyrics-editor{flex:1;background:transparent;border:none;outline:none;font-family:var(--mono);font-size:13px;line-height:2;color:var(--text);padding:20px 28px;resize:none;caret-color:var(--song);}
+  .style-area{padding:14px 28px;border-top:1px solid var(--border);}
+  .style-area textarea{font-family:var(--mono);font-size:11.5px;min-height:56px;}
+  .mode-panel{display:none;}
+  .mode-panel.active{display:block;}
+  .mode-area{display:none;}
+  .mode-area.active{display:flex;}
+  .output-section{padding:14px 16px;flex:1;overflow-y:auto;}
+  .output-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;height:200px;gap:10px;color:var(--muted);}
+  .output-icon{font-size:32px;opacity:.3;}
+  .output-empty p{font-size:11px;font-family:var(--mono);text-align:center;}
+  .queue-item{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;margin-bottom:8px;}
+  .queue-item-top{display:flex;justify-content:space-between;margin-bottom:6px;}
+  .queue-item-name{font-family:var(--mono);font-size:11px;color:var(--text);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:8px;}
+  .queue-item-mode{font-family:var(--mono);font-size:9px;letter-spacing:1px;flex-shrink:0;}
+  .queue-item-mode.book{color:var(--book);}
+  .queue-item-mode.song{color:var(--song);}
+  .progress-bar{height:2px;background:var(--bg4);border-radius:1px;overflow:hidden;}
+  .progress-fill{height:100%;border-radius:1px;transition:width .3s;}
+  .progress-fill.book{background:var(--book);}
+  .progress-fill.song{background:var(--song);}
+  .progress-fill.done{background:var(--green);}
+  .progress-fill.error{background:var(--red);}
+  .queue-item-meta{margin-top:6px;font-family:var(--mono);font-size:9px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap;}
+  .waveform{display:flex;align-items:center;gap:1.5px;height:36px;padding:4px 0;margin-top:6px;}
+  .waveform-bar{flex:1;border-radius:1px;opacity:.8;}
+  .waveform-bar.book{background:var(--book);}
+  .waveform-bar.song{background:var(--song);}
+  audio{width:100%;margin-top:6px;height:28px;}
+  .dl-btn{display:inline-flex;align-items:center;gap:5px;margin-top:6px;padding:4px 10px;border-radius:4px;background:var(--bg4);border:1px solid var(--border2);color:var(--muted2);font-family:var(--mono);font-size:10px;cursor:pointer;text-decoration:none;}
+  .dl-btn:hover{color:var(--text);}
+  .voice-cards{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;}
+  .voice-card{flex:1;min-width:70px;background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:8px;cursor:pointer;transition:all .15s;text-align:center;}
+  .voice-card:hover{border-color:var(--border2);}
+  .voice-card.active{border-color:var(--book);background:var(--book2);}
+  .voice-card .vc-icon{font-size:16px;margin-bottom:3px;}
+  .voice-card .vc-name{font-family:var(--mono);font-size:9px;color:var(--muted2);}
+  .voice-card.active .vc-name{color:var(--book);}
+  .info-row{display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--bg3);border-radius:6px;margin-top:4px;}
+  .info-row .dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+  .info-row .dot.green{background:#5ac98a;}
+  .info-row p{font-family:var(--mono);font-size:10px;color:var(--muted2);line-height:1.5;}
+  .engine-tabs{display:flex;gap:4px;margin-bottom:4px;}
+  .engine-tab{flex:1;padding:5px;border-radius:4px;border:1px solid var(--border2);background:var(--bg3);color:var(--muted2);font-family:var(--mono);font-size:10px;cursor:pointer;text-align:center;transition:all .15s;}
+  .engine-tab.active{background:var(--book2);border-color:var(--book);color:var(--book);}
+  ::-webkit-scrollbar{width:4px;}
+  .preset-chips{display:flex;gap:4px;margin-bottom:10px;}
+  .preset-chip{flex:1;padding:5px 4px;border-radius:4px;border:1px solid var(--border2);background:var(--bg3);color:var(--muted2);font-family:var(--mono);font-size:9px;cursor:pointer;text-align:center;transition:all .15s;letter-spacing:.3px;}
+  .preset-chip:hover{color:var(--text);}
+  .preset-chip.active{background:var(--book2);border-color:var(--book);color:var(--book);}
+  ::-webkit-scrollbar-track{background:transparent;}
+  ::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:2px;}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="topbar">
+  <div class="logo"><div class="logo-dot"></div>SZEPTUN</div>
+  <div class="sep"></div>
+  <div class="mode-tabs">
+    <button class="mode-tab book active" onclick="setMode('book')">📖 KSIĄŻKA</button>
+    <button class="mode-tab song" onclick="setMode('song')">🎵 PIOSENKA</button>
+    <button class="mode-tab postprocess" onclick="setMode('postprocess')">🎚️ POSTPROCESS</button>
+    <button class="mode-tab json" onclick="setMode('json')">📂 JSON</button>
+    <button class="mode-tab fx" onclick="setMode('fx')">💥 FX</button>
+    <button class="mode-tab timestamps" onclick="setMode('timestamps')">⏱ TIMESTAMPY</button>
+    <button class="mode-tab klip ksceny" onclick="setMode('ksceny')">🎬 SCENY</button>
+    <button class="mode-tab klip kkeyframes" onclick="setMode('kkeyframes')">🖼 KEYFRAME'Y</button>
+    <button class="mode-tab klip kruch" onclick="setMode('kruch')">🎥 RUCH</button>
+    <button class="mode-tab klip kklipy" onclick="setMode('kklipy')">🎞 KLIPY</button>
+    <button class="mode-tab klip kmontaz" onclick="setMode('kmontaz')">✂ MONTAŻ</button>
+  </div>
+  <div class="topbar-right">
+    <div id="api-status" class="badge">● sprawdzam...</div>
+    <div id="voice-badge" class="badge">🎙️ brak głosu</div>
+    <button id="modele-badge" class="badge" style="background:none;cursor:pointer" onclick="modeleStan();document.getElementById('modele-okno').showModal()">MODELE</button>
+    <div class="badge">v0.3.0</div>
+  </div>
+</div>
+
+<div class="main">
+<!-- LEFT PANEL -->
+<div class="panel">
+  <div class="panel-title">Parametry <span id="mode-label">BOOK MODE</span></div>
+
+  <!-- BOOK PARAMS -->
+  <div id="book-params" class="mode-panel active">
+
+    <div class="section">
+      <div class="section-label">Silnik TTS</div>
+      <div class="engine-tabs">
+        <div class="engine-tab active" id="engine-voxcpm2" onclick="selectEngine('voxcpm2')">VoxCPM2</div>
+        <div class="engine-tab" id="engine-chatterbox" onclick="selectEngine('chatterbox')">Chatterbox</div>
+      </div>
+      <div class="info-row" style="margin-top:6px">
+        <div class="dot green"></div>
+        <p id="engine-info">VoxCPM2 — polski, klonowanie głosu i głos z opisu, licencja Apache 2.0</p>
+      </div>
+    </div>
+
+    <div id="vox-params">
+    <div class="section">
+      <div class="section-label">Głos</div>
+      <div class="field" data-vox="tryb"><div class="field-label">Tryb</div><select id="vox-tryb"></select></div>
+      <div class="field" data-vox="glos"><div class="field-label">Głos (katalog ./voices/)</div><select id="vox-glos"></select></div>
+      <div class="field" data-vox="plec"><div class="field-label">Płeć</div><select id="vox-plec"></select></div>
+      <div class="field" data-vox="wiek"><div class="field-label">Wiek</div><select id="vox-wiek"></select></div>
+      <div class="field" data-vox="barwa"><div class="field-label">Barwa</div><select id="vox-barwa"></select></div>
+    </div>
+
+    <div class="section" id="vox-sekcja-styl">
+      <div class="section-label">Styl</div>
+      <div class="field" data-vox="emocja"><div class="field-label">Emocja</div><select id="vox-emocja"></select></div>
+      <div class="field" data-vox="tempo_styl"><div class="field-label">Tempo w opisie</div><select id="vox-tempo_styl"></select></div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">Tempo i pauzy</div>
+      <div class="field" data-vox="tempo"><div class="field-label">Szybkość mowy</div><select id="vox-tempo"></select></div>
+      <div class="field" data-vox="tempo_probki"><div class="field-label">Szybkość próbki</div><select id="vox-tempo_probki"></select></div>
+      <div class="field" data-vox="pauza_ms"><div class="field-label">Pauza między kawałkami</div><select id="vox-pauza_ms"></select></div>
+      <div class="field" data-vox="pauza_akapit_ms"><div class="field-label">Pauza między akapitami</div><select id="vox-pauza_akapit_ms"></select></div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">Generowanie</div>
+      <div class="field" data-vox="kawalek"><div class="field-label">Długość kawałka</div><select id="vox-kawalek"></select></div>
+      <div class="field" data-vox="cfg"><div class="field-label">CFG</div><select id="vox-cfg"></select></div>
+      <div class="field" data-vox="kroki"><div class="field-label">Kroki</div><select id="vox-kroki"></select></div>
+      <div class="field" data-vox="seed"><div class="field-label">Seed</div><select id="vox-seed"></select></div>
+      <div class="field" data-vox="device"><div class="field-label">Karta graficzna</div><select id="vox-device"></select></div>
+    </div>
+
+    </div>
+
+    <div id="stare-params" style="display:none">
+    <div class="section">
+      <div class="section-label">Głos</div>
+      <div class="info-row" style="margin-top:4px">
+        <div class="dot" id="voice-dot" style="background:var(--muted)"></div>
+        <p id="voice-info">Wrzuć WAV/MP3 do ./voices/ aby klonować głos</p>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">Język</div>
+      <div class="field">
+        <select id="book-lang">
+          <option value="pl" selected>🇵🇱 Polski</option>
+          <option value="en">🇬🇧 English</option>
+          <option value="de">🇩🇪 Deutsch</option>
+          <option value="fr">🇫🇷 Français</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">Czytanie</div>
+      <div class="field">
+        <div class="field-label">Szybkość czytania <span class="field-value" id="speed-val">1.0×</span></div>
+        <div class="slider-row">
+          <span style="font-family:var(--mono);font-size:10px;color:var(--muted)">0.5×</span>
+          <input type="range" class="book" min="50" max="200" value="100" oninput="sliderUpdate('speed-val',this.value/100,'×',2)">
+          <span style="font-family:var(--mono);font-size:10px;color:var(--muted)">2×</span>
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-label">Pauza między akapitami <span class="field-value" id="pause-val">600 ms</span></div>
+        <div class="slider-row">
+          <span style="font-family:var(--mono);font-size:10px;color:var(--muted)">0</span>
+          <input type="range" class="book" min="0" max="2000" value="600" step="50" oninput="document.getElementById('pause-val').textContent=this.value+' ms'">
+          <span style="font-family:var(--mono);font-size:10px;color:var(--muted)">2s</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">Ton głosu</div>
+      <div class="chips" id="tone-chips">
+        <div class="chip active book" onclick="selectTone(this)">spokojny</div>
+        <div class="chip" onclick="selectTone(this)">ciepły</div>
+        <div class="chip" onclick="selectTone(this)">dramatyczny</div>
+        <div class="chip" onclick="selectTone(this)">szeptany</div>
+        <div class="chip" onclick="selectTone(this)">autorytatywny</div>
+        <div class="chip" onclick="selectTone(this)">energiczny</div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">Model inference</div>
+      <div class="preset-chips">
+        <div class="preset-chip" onclick="applyPreset('safe',event)">🛡 Bezpieczny</div>
+        <div class="preset-chip active" onclick="applyPreset('balanced',event)">⚖ Zrównoważony</div>
+        <div class="preset-chip" onclick="applyPreset('expressive',event)">🔥 Ekspresyjny</div>
+      </div>
+      <div class="field">
+        <div class="field-label">Temperature <span class="field-value" id="inf-temp-val">0.70</span></div>
+        <div class="slider-row">
+          <span style="font-family:var(--mono);font-size:10px;color:var(--muted)">0.1</span>
+          <input type="range" id="inf-temp" class="book" min="10" max="100" value="70" oninput="sliderUpdate('inf-temp-val',this.value/100,'',2);clearPreset()">
+          <span style="font-family:var(--mono);font-size:10px;color:var(--muted)">1.0</span>
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-label">Repetition penalty <span class="field-value" id="inf-rep-val">10.0</span></div>
+        <div class="slider-row">
+          <span style="font-family:var(--mono);font-size:10px;color:var(--muted)">1</span>
+          <input type="range" id="inf-rep" class="book" min="10" max="200" value="100" oninput="sliderUpdate('inf-rep-val',this.value/10,'',1);clearPreset()">
+          <span style="font-family:var(--mono);font-size:10px;color:var(--muted)">20</span>
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-label">Top-k <span class="field-value" id="inf-topk-val">50</span></div>
+        <div class="slider-row">
+          <span style="font-family:var(--mono);font-size:10px;color:var(--muted)">10</span>
+          <input type="range" id="inf-topk" class="book" min="10" max="100" value="50" oninput="sliderUpdate('inf-topk-val',this.value,'');clearPreset()">
+          <span style="font-family:var(--mono);font-size:10px;color:var(--muted)">100</span>
+        </div>
+      </div>
+    </div>
+
+    </div><!-- /stare-params -->
+
+    <div class="section">
+      <div class="section-label">Metadane audiobooka</div>
+      <div class="field">
+        <div class="field-label">Tytuł</div>
+        <input type="text" id="book-title" placeholder="np. Mój audiobook">
+      </div>
+      <div class="field">
+        <div class="field-label">Autor</div>
+        <input type="text" id="book-author" placeholder="np. Jan Kowalski">
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">Wyjście</div>
+      <div class="field">
+        <select id="book-format">
+          <option value="mp3" selected>MP3 z tagami ID3</option>
+          <option value="wav">WAV (surowy)</option>
+        </select>
+      </div>
+      <div class="field stare-param" style="display:none">
+        <div class="field-label">Chunk size <span class="field-value" id="chunk-val">150</span> znaków</div>
+        <div class="slider-row">
+          <span style="font-family:var(--mono);font-size:10px;color:var(--muted)">50</span>
+          <input type="range" class="book" min="50" max="220" value="150" step="10" oninput="sliderUpdate('chunk-val',this.value,'')">
+          <span style="font-family:var(--mono);font-size:10px;color:var(--muted)">220</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="section stare-param" style="display:none">
+      <div class="section-label">Seed</div>
+      <div class="seed-row">
+        <input type="number" id="seed-book" value="42069" style="font-family:var(--mono);font-size:11px;">
+        <div class="seed-lock" id="lock-book" onclick="toggleLock('book')">🔓</div>
+        <button onclick="randomSeed('book')" style="width:30px;height:30px;border-radius:6px;border:1px solid var(--border2);background:var(--bg3);color:var(--muted2);cursor:pointer;font-size:12px;">↺</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SONG PARAMS -->
+  <div id="song-params" class="mode-panel">
+    <div class="section" id="song-projekt">
+      <div class="section-label">Projekt</div>
+      <div style="display:flex;gap:6px;"><input id="sp-nazwa" type="text" placeholder="nazwa projektu" style="flex:1"><button class="kbtn" style="color:#3ecfaa" onclick="spZapisz()">💾 Zapisz</button></div>
+      <div style="display:flex;gap:6px;margin-top:6px;"><select id="sp-lista" style="flex:1"></select><button class="kbtn" style="color:#3ecfaa" onclick="spOtworz()">📂 Otwórz</button></div>
+      <div style="display:flex;gap:6px;margin-top:6px;"><select id="sp-utwory" style="flex:1" title="gotowy utwór z output/ - tekst i parametry, z którymi powstał"></select><button class="kbtn" style="color:#3ecfaa" onclick="spZUtworu()">🎵 Z utworu</button></div>
+      <div id="sp-info" style="font-family:var(--mono);font-size:10px;color:var(--muted2);margin-top:6px;">projekty: projekty/</div>
+    </div>
+    <div class="section">
+      <div class="section-label">Czas trwania</div>
+      <div class="field">
+        <div class="field-label">Długość <span class="field-value" id="dur-val">3:00</span></div>
+        <div class="slider-row">
+          <span style="font-family:var(--mono);font-size:10px;color:var(--muted)">0:30</span>
+          <input type="range" class="song" min="30" max="480" value="180" step="15" oninput="updateDuration(this.value)">
+          <span style="font-family:var(--mono);font-size:10px;color:var(--muted)">8:00</span>
+        </div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-label">Muzyka</div>
+      <div class="field">
+        <div class="field-label">BPM <span class="field-value" id="bpm-val">120</span></div>
+        <div class="slider-row"><span style="font-family:var(--mono);font-size:10px;color:var(--muted)">60</span><input type="range" class="song" min="60" max="220" value="120" oninput="sliderUpdate('bpm-val',this.value,'')"><span style="font-family:var(--mono);font-size:10px;color:var(--muted)">220</span></div>
+      </div>
+      <div class="field"><div class="field-label">Tonacja</div><select id="key-scale-select"><option value="">— auto —</option><option>C major</option><option>G major</option><option selected>E minor</option><option>A minor</option><option>D major</option><option>F major</option><option>B minor</option><option>Bb major</option></select></div>
+      <div class="field"><div class="field-label">Karta graficzna</div><select id="song-gpu" onchange="try{localStorage.setItem('songGpu',this.value)}catch(e){}"></select></div>
+      <div class="field"><div class="field-label">Język tekstu</div><select id="lang-select"><option value="pl" selected>Polski</option><option value="en">English</option></select></div>
+    </div>
+    <div class="section">
+      <div class="section-label">Model / Sampling</div>
+      <div class="field" style="display:flex;align-items:center;gap:8px;">
+        <input type="checkbox" id="thinking-toggle" style="width:14px;height:14px;">
+        <label for="thinking-toggle" class="field-label" style="margin:0;cursor:pointer;">Thinking (LM planning)</label>
+      </div>
+      <div style="font-family:var(--mono);font-size:9px;color:var(--muted);margin:-2px 0 8px 22px;line-height:1.4;">Temperature/Top-p działają TYLKO gdy to włączone — bez tego DiT je ignoruje.</div>
+      <div class="field"><div class="field-label">Temperature <span class="field-value" id="temp-val">0.85</span></div><div class="slider-row"><span style="font-family:var(--mono);font-size:10px;color:var(--muted)">0.1</span><input type="range" class="song" min="10" max="150" value="85" oninput="sliderUpdate('temp-val',this.value/100,'',2)"><span style="font-family:var(--mono);font-size:10px;color:var(--muted)">1.5</span></div></div>
+      <div class="field"><div class="field-label">Top-p <span class="field-value" id="topp-val">0.90</span></div><div class="slider-row"><span style="font-family:var(--mono);font-size:10px;color:var(--muted)">0</span><input type="range" class="song" min="0" max="100" value="90" oninput="sliderUpdate('topp-val',this.value/100,'',2)"><span style="font-family:var(--mono);font-size:10px;color:var(--muted)">1</span></div></div>
+      <div class="field"><div class="field-label">CFG Scale <span class="field-value" id="cfg-val">7.0</span></div><div class="slider-row"><span style="font-family:var(--mono);font-size:10px;color:var(--muted)">0.5</span><input type="range" class="song" min="5" max="100" value="70" oninput="sliderUpdate('cfg-val',this.value/10,'',1)"><span style="font-family:var(--mono);font-size:10px;color:var(--muted)">10.0</span></div></div>
+      <div class="field"><div class="field-label">Steps <span class="field-value" id="steps-val">50</span></div><div class="slider-row"><span style="font-family:var(--mono);font-size:10px;color:var(--muted)">4</span><input type="range" class="song" min="4" max="100" value="50" oninput="sliderUpdate('steps-val',this.value,'')"><span style="font-family:var(--mono);font-size:10px;color:var(--muted)">100</span></div></div>
+    </div>
+    <div class="section">
+      <div class="section-label">Styl / gatunek</div>
+      <div class="chips" id="genre-chips">
+        <div class="chip" onclick="toggleChip(this,'song')">hip-hop</div>
+        <div class="chip active song" onclick="toggleChip(this,'song')">rap PL</div>
+        <div class="chip" onclick="toggleChip(this,'song')">pop</div>
+        <div class="chip" onclick="toggleChip(this,'song')">rock</div>
+        <div class="chip" onclick="toggleChip(this,'song')">electronic</div>
+        <div class="chip" onclick="toggleChip(this,'song')">lo-fi</div>
+        <div class="chip" onclick="toggleChip(this,'song')">jazz</div>
+        <div class="chip" onclick="toggleChip(this,'song')">acoustic</div>
+        <div class="chip" onclick="toggleChip(this,'song')">metal</div>
+        <div class="chip" onclick="toggleChip(this,'song')">ambient</div>
+        <div class="chip" onclick="toggleChip(this,'song')">folklore</div>
+        <div class="chip" onclick="toggleChip(this,'song')">disco</div>
+        <div class="chip" onclick="toggleChip(this,'song')">punk</div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-label">Wyjście</div>
+      <div class="field"><select id="song-format"><option value="mp3" selected>MP3</option><option value="wav">WAV</option><option value="flac">FLAC</option></select></div>
+    </div>
+    <div class="section">
+      <div class="section-label">Seed</div>
+      <div class="seed-row">
+        <input type="number" id="seed-song" value="31337">
+        <div class="seed-lock" id="lock-song" onclick="toggleLock('song')">🔓</div>
+        <button onclick="randomSeed('song')" style="width:30px;height:30px;border-radius:6px;border:1px solid var(--border2);background:var(--bg3);color:var(--muted2);cursor:pointer;font-size:12px;">↺</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- POSTPROCESS PARAMS -->
+  <div id="postprocess-params" class="mode-panel">
+    <div class="section">
+      <div class="section-label">Plik źródłowy</div>
+      <div class="field">
+        <select id="pp-src-select" onchange="ppSourceChanged()"><option value="">— wczytuję listę... —</option></select>
+      </div>
+      <button onclick="refreshPostprocessSources()" style="width:100%;padding:6px;border-radius:6px;border:1px solid var(--border2);background:var(--bg3);color:var(--muted2);cursor:pointer;font-family:var(--mono);font-size:10px;">⟳ odśwież listę plików</button>
+    </div>
+    <div class="section">
+      <div class="section-label">Język wokalu</div>
+      <div class="field">
+        <select id="pp-lang-select">
+          <option value="pl" selected>🇵🇱 Polski</option>
+          <option value="en">🇬🇧 English</option>
+        </select>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-label">Tryb</div>
+      <div class="field">
+        <select id="pp-task-type" onchange="ppTaskTypeChanged()">
+          <option value="cover" selected>cover — nowe wykonanie</option>
+          <option value="repaint">repaint — punktowa edycja fragmentu</option>
+          <option value="lego">lego — dołożenie/przełożenie warstw</option>
+          <option value="extract">extract — separacja na stemy</option>
+          <option value="complete">complete — dokończenie utworu</option>
+        </select>
+      </div>
+      <div class="info-row">
+        <div class="dot" style="background:var(--accent)"></div>
+        <p id="pp-hint"></p>
+      </div>
+    </div>
+    <div class="section" id="pp-fields-cover">
+      <div class="section-label">Siła cover</div>
+      <div class="field">
+        <div class="field-label">audio_cover_strength <span class="field-value" id="pp-strength-val">0.30</span></div>
+        <div class="slider-row">
+          <span style="font-family:var(--mono);font-size:10px;color:var(--muted)">0 (blisko oryg.)</span>
+          <input type="range" min="0" max="100" value="30" oninput="sliderUpdate('pp-strength-val',this.value/100,'',2)">
+          <span style="font-family:var(--mono);font-size:10px;color:var(--muted)">1 (nowa wersja)</span>
+        </div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-label">Reference audio</div>
+      <div class="field" style="display:flex;align-items:center;gap:8px;">
+        <input type="checkbox" id="pp-ref-enable" onchange="ppRefToggle()" style="width:14px;height:14px;">
+        <label for="pp-ref-enable" class="field-label" style="margin:0;cursor:pointer;">użyj pliku jako referencji stylu</label>
+      </div>
+      <div class="field">
+        <select id="pp-ref-select" style="display:none;"><option value="">— brak —</option></select>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-label">Wyjście</div>
+      <div class="field"><select id="pp-format"><option value="mp3" selected>MP3</option><option value="wav">WAV</option><option value="flac">FLAC</option></select></div>
+    </div>
+    <div class="section">
+      <div class="section-label">Seed</div>
+      <div class="seed-row">
+        <input type="number" id="seed-postprocess" value="31337">
+        <div class="seed-lock" id="lock-postprocess" onclick="toggleLock('postprocess')">🔓</div>
+        <button onclick="randomSeed('postprocess')" style="width:30px;height:30px;border-radius:6px;border:1px solid var(--border2);background:var(--bg3);color:var(--muted2);cursor:pointer;font-size:12px;">↺</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- JSON PARAMS -->
+  <div id="json-params" class="mode-panel">
+    <div class="section">
+      <div class="section-label">Plik JSON</div>
+      <div class="field">
+        <input type="file" id="json-file" accept=".json,application/json" onchange="loadJsonFile(this)" style="font-family:var(--mono);font-size:11px;color:var(--muted2);">
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-label">Ustawienia z pliku</div>
+      <div style="font-family:var(--mono);font-size:11px;color:var(--muted2);line-height:1.8;" id="json-settings">— wczytaj plik —</div>
+    </div>
+    <div class="section">
+      <div class="section-label">GPU (narracja VoxCPM2/Chatterbox)</div>
+      <div class="engine-tabs" id="json-gpu">
+      </div>
+      <div style="font-family:var(--mono);font-size:10px;color:var(--muted2);margin-top:2px;">zmiana przeładuje model TTS (dotyczy tylko pozycji narracji — music/fx idą przez ACE-Step na karcie wybranej w zakładce PIOSENKA)</div>
+    </div>
+    <div class="section">
+      <div class="section-label">Postęp</div>
+      <div style="font-family:var(--mono);font-size:11px;color:var(--muted2);line-height:1.8;" id="json-progress">brak aktywnego batcha</div>
+      <button onclick="stopJsonBatch()" style="margin-top:8px;width:100%;padding:6px;border-radius:6px;border:1px solid var(--border2);background:var(--bg3);color:#e57373;cursor:pointer;font-family:var(--mono);font-size:11px;">■ ZATRZYMAJ (po bieżącej pozycji)</button>
+    </div>
+    <div class="section">
+      <div class="section-label">Wyniki</div>
+      <div class="wyniki-katalog" data-pod="json_batch/" style="font-family:var(--mono);font-size:10px;color:var(--muted2);"></div>
+      <a id="json-zip-link" href="#" target="_blank" style="display:none;margin-top:6px;font-family:var(--mono);font-size:11px;color:#4fc3f7;text-decoration:none;">⬇ pobierz ZIP batcha</a>
+    </div>
+  </div>
+
+  <!-- FX PARAMS -->
+  <div id="fx-params" class="mode-panel">
+    <div class="section">
+      <div class="section-label">Tryb</div>
+      <div class="engine-tabs">
+        <div class="engine-tab active" id="fx-tryb-menu" onclick="fxTryb('menu')">Pojedynczy (menu)</div>
+        <div class="engine-tab" id="fx-tryb-json" onclick="fxTryb('json')">Batch (plik JSON)</div>
+      </div>
+    </div>
+    <div class="section fx-tylko-menu">
+      <div class="section-label">Efekt</div>
+      <div class="field"><div class="field-label">Model</div><select id="fx-model"></select></div>
+      <div class="field"><div class="field-label">Długość</div><select id="fx-sekundy"></select></div>
+      <div class="field"><div class="field-label">Format pliku</div><select id="fx-format"></select></div>
+    </div>
+    <div class="section fx-tylko-menu">
+      <div class="section-label">Generowanie</div>
+      <div class="field"><div class="field-label">Kroki</div><select id="fx-kroki"></select></div>
+      <div class="field" data-fx="cfg"><div class="field-label">CFG (zgodność z opisem)</div><select id="fx-cfg"></select></div>
+      <div class="field" data-fx="sigma_shift"><div class="field-label">Sigma shift</div><select id="fx-sigma_shift"></select></div>
+      <div class="field"><div class="field-label">Seed</div><select id="fx-seed"></select></div>
+    </div>
+    <div class="section fx-tylko-json">
+      <div class="section-label">Plik JSON</div>
+      <input type="file" id="fx-plik" accept=".json,application/json" onchange="fxWczytajPlik(this)" style="font-family:var(--mono);font-size:11px;color:var(--muted2);">
+      <div id="fx-plik-info" style="font-family:var(--mono);font-size:11px;color:var(--muted2);line-height:1.8;margin-top:6px;">— wczytaj plik —</div>
+      <div style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:6px;line-height:1.6;">Każdy efekt ma ustawienia ze swojego wpisu (id). Model: pole „model” (sa3-medium, sa3-small-sfx, moss). Brakujące: z „settings” pliku, potem domyślne modelu. Menu pojedynczego efektu nie jest używane.</div>
+    </div>
+    <div class="section">
+      <div class="section-label">Karta graficzna</div>
+      <div class="field"><select id="fx-device"></select></div>
+    </div>
+    <div class="section fx-tylko-json">
+      <div class="section-label">Postęp</div>
+      <div style="font-family:var(--mono);font-size:11px;color:var(--muted2);line-height:1.8;" id="fx-postep">brak aktywnego batcha</div>
+      <button onclick="fxStop=true" style="margin-top:8px;width:100%;padding:6px;border-radius:6px;border:1px solid var(--border2);background:var(--bg3);color:#e57373;cursor:pointer;font-family:var(--mono);font-size:11px;">■ ZATRZYMAJ (po bieżącym efekcie)</button>
+      <div class="wyniki-katalog" data-pod="json_batch/" style="font-family:var(--mono);font-size:10px;color:var(--muted2);margin-top:8px;"></div>
+      <a id="fx-zip" href="#" target="_blank" style="display:none;margin-top:6px;font-family:var(--mono);font-size:11px;color:#e0a06c;text-decoration:none;">⬇ pobierz ZIP batcha</a>
+    </div>
+  </div>
+
+  <!-- TIMESTAMPY PARAMS -->
+  <div id="timestamps-params" class="mode-panel">
+    <div class="section">
+      <div class="section-label">Plik audio (output/)</div>
+      <div class="field"><select id="ts-src-select"><option value="">— wczytuję listę... —</option></select></div>
+      <audio id="ts-preview-audio" controls style="width:100%;height:32px;margin-top:6px;"></audio>
+    </div>
+    <div class="section">
+      <div class="section-label">Język tekstu</div>
+      <div class="field"><select id="ts-lang"><option value="pl" selected>Polski</option><option value="en">English</option><option value="de">Deutsch</option><option value="ru">Русский</option><option value="uk">Українська</option><option value="cs">Čeština</option></select></div>
+      <label style="display:flex;gap:8px;align-items:center;font-family:var(--mono);font-size:11px;color:var(--muted2);margin-top:8px;">
+        <input type="checkbox" id="ts-separacja" checked style="width:14px;height:14px;"> wydziel wokal przed dopasowaniem (Demucs)
+      </label>
+      <div style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:6px;line-height:1.6;">Tekst po prawej jest dopasowywany do nagrania (Whisper large-v3). Tagi [verse] itp. i puste linie są pomijane. Wynik: .lrc, .srt i _slowa.json obok pliku w output/.</div>
+    </div>
+    <div class="section">
+      <button id="ts-btn" class="gen-btn" style="background:linear-gradient(135deg,#b5791a,#ffb74d);color:#1a0f00;" onclick="runTimestamps()">⏱ ZRÓB TIMESTAMPY</button>
+      <div id="ts-status" style="font-family:var(--mono);font-size:11px;color:var(--muted2);margin-top:8px;">—</div>
+    </div>
+  </div>
+
+  <!-- KLIP VIDEO PARAMS (wspolne dla 5 zakladek) -->
+  <div id="klip-params" class="mode-panel">
+    <div class="section">
+      <div class="section-label">Utwór (po Timestampach)</div>
+      <div class="field" style="display:flex;gap:6px;"><select id="k-projekt" onchange="kWczytajProjekt();kNapWczytaj()" style="flex:1"></select><button class="kbtn" onclick="kProjekty()">↻</button></div>
+      <div id="k-stan" style="font-family:var(--mono);font-size:10px;color:var(--muted2);margin-top:6px;">—</div>
+    </div>
+    <div class="section k-tylko ksceny">
+      <div class="section-label">Temat / nastrój klipu</div>
+      <textarea id="k-temat" style="min-height:70px;font-family:var(--mono);font-size:11px;" placeholder="np. podróż nocnym pociągiem, spokojny synth-pop, perspektywa pasażerki"></textarea>
+      <div class="field-label" style="margin-top:8px">Styl (sufiks każdego kadru)</div>
+      <input id="k-styl" type="text">
+      <div class="field-label" style="margin-top:8px">LLM (scenariusz i kadry)</div>
+      <select id="k-llm-silnik" onchange="kZapiszUst()"><option value="ollama">Ollama</option><option value="strata">Strata (Qwen3.8 Flash Next)</option></select>
+      <select id="k-llm" style="margin-top:4px" title="model Ollamy" onchange="kZapiszUst()"></select>
+      <label style="display:flex;gap:8px;align-items:center;font-family:var(--mono);font-size:11px;color:var(--muted2);margin-top:8px;"><input type="checkbox" id="k-od-nowa" style="width:14px;height:14px;"> ułóż od nowa (nowy podział, obsada i scenariusz — kasuje kadry)</label>
+      <div style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:6px;line-height:1.6;">LLM najpierw układa scenariusz całego klipu (sceny tematyczne, zbliżenie śpiewaka tylko gdy sam uzna), potem pisze kadry. START bez zaznaczenia wznawia.</div>
+    </div>
+    <div class="section k-tylko kkeyframes">
+      <div class="section-label">Keyframe'y: źródło</div>
+      <div class="engine-tabs">
+        <div class="engine-tab" id="k-prov-gemini" onclick="kProvider('gemini')">API (Gemini)</div>
+        <div class="engine-tab" id="k-prov-lokalnie" onclick="kProvider('lokalnie')">lokalnie (Qwen-Image)</div>
+      </div>
+      <div class="field-label" style="margin-top:8px">Provider API</div>
+      <select id="k-api-provider"><option value="gemini">Google Gemini</option></select>
+      <div class="field-label" style="margin-top:8px">Model</div>
+      <select id="k-gem-model" onchange="kZapiszUst()" title="od najsłabszego do najlepszego"></select>
+      <div class="field-label" style="margin-top:8px">Klucz API <span id="k-klucz-stan" style="color:var(--muted)"></span></div>
+      <input id="k-gem-klucz" type="password" placeholder="wklej nowy klucz (puste = zostaw zapisany)" autocomplete="off">
+      <button class="kbtn" style="margin-top:8px;width:100%" onclick="kZapiszUst()">💾 zapisz ustawienia</button>
+      <div style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:6px;">Klucz zapisuje się w klipy_ustawienia.json na tym komputerze i nie wraca do przeglądarki. Lokalnie = Qwen-Image 2.1; licencja modelu: Qwen Research License (szczegóły w README).</div>
+    </div>
+    <div class="section k-tylko kruch">
+      <div class="section-label">VLM (ogląda keyframe)</div>
+      <select id="k-vlm-silnik" onchange="kZapiszUst()"><option value="ollama">Ollama</option><option value="strata">Strata (Qwen3.8 Flash Next)</option></select>
+      <select id="k-vlm" style="margin-top:4px" title="model Ollamy (widzący obrazy)" onchange="kZapiszUst()"></select>
+      <div style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:6px;line-height:1.6;">Strata startuje sama, gdy jest potrzebna (ładowanie trwa kilka minut); przed Wan i lokalnym Qwen-Image jest zamykana.</div>
+      <button class="kbtn" style="margin-top:8px;width:100%" onclick="kZapiszUst()">💾 zapisz</button>
+    </div>
+    <div class="section k-tylko kklipy">
+      <div class="section-label">Karty i usługi</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="kbtn" onclick="kAkcja('zwolnij_karty')">🧹 Zwolnij karty</button>
+        <button class="kbtn" onclick="kAkcja('comfyui_start')">▶ Uruchom ComfyUI</button>
+      </div>
+      <div style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:6px;line-height:1.6;">Sceny → Wan 2.2 i2v. Śpiewak → Wan 2.2 S2V przez ComfyUI z wokalem tej linii (ComfyUI startuje sam, gdy jest potrzebny). „Zwolnij karty” zamyka ACE-Step i Stratę, wyładowuje Ollamę i Qwen.</div>
+    </div>
+    <div class="section k-tylko kmontaz">
+      <div class="section-label">Montaż</div>
+      <label style="display:flex;gap:8px;align-items:center;font-family:var(--mono);font-size:11px;color:var(--muted2);"><input type="checkbox" id="k-napisy" onchange="kNapOpis();kNapZapisz()" style="width:14px;height:14px;"> wypal napisy (czasy z Timestampów)</label>
+      <div id="k-nap">
+        <div class="field-label" style="margin-top:8px">Pozycja napisów</div>
+        <div style="display:flex;gap:6px;"><select id="k-nap-pion" onchange="kNapZapisz()" style="flex:1"><option value="gora">góra</option><option value="srodek">środek</option><option value="dol">dół</option></select><select id="k-nap-poziom" onchange="kNapZapisz()" style="flex:1"><option value="lewo">do lewej</option><option value="srodek">na środku</option><option value="prawo">do prawej</option></select></div>
+        <div class="field-label" style="margin-top:8px">Odstęp od krawędzi <span class="field-value" id="k-nap-odstep-v"></span></div>
+        <input type="range" id="k-nap-odstep" min="0" max="45" step="0.5" oninput="kNapOpis()" onchange="kNapZapisz()" style="width:100%">
+        <div class="field-label" style="margin-top:8px">Wielkość <span class="field-value" id="k-nap-wielkosc-v"></span></div>
+        <input type="range" id="k-nap-wielkosc" min="2" max="20" step="0.25" oninput="kNapOpis()" onchange="kNapZapisz()" style="width:100%">
+        <div class="field-label" style="margin-top:8px">Kolor napisów</div>
+        <input type="color" id="k-nap-kolor" onchange="kNapZapisz()" style="width:100%;height:30px;padding:2px;">
+        <label style="display:flex;gap:8px;align-items:center;font-family:var(--mono);font-size:11px;color:var(--muted2);margin-top:8px;"><input type="checkbox" id="k-nap-podswietlanie" onchange="kNapOpis();kNapZapisz()" style="width:14px;height:14px;"> podświetlaj słowo po słowie</label>
+        <div id="k-nap-slowo"><div class="field-label" style="margin-top:8px">Kolor podświetlonego słowa</div>
+        <input type="color" id="k-nap-kolor_slowa" onchange="kNapZapisz()" style="width:100%;height:30px;padding:2px;"></div>
+        <div id="k-nap-info" style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:6px;"></div>
+      </div>
+      <div class="field-label" style="margin-top:8px">Rozdzielczość</div>
+      <select id="k-rozdz"><option>832x480</option><option selected>1280x720</option><option>1920x1080</option></select>
+    </div>
+    <div class="section">
+      <button id="k-start" class="kbtn glowny" onclick="kStart(false)">▶ START</button>
+      <div style="display:flex;gap:6px;margin-top:6px;">
+        <button class="kbtn" style="flex:1" onclick="kStart(true)" title="tylko zaznaczone sceny (od nowa)">↻ zaznaczone</button>
+        <button class="kbtn" style="flex:1" onclick="kStop()">■ stop</button>
+      </div>
+      <div id="k-akcept-panel" style="margin-top:8px;">
+        <button id="k-niezaakc" class="kbtn" style="width:100%;color:#ffb74d" onclick="kStart(false, true)">↻ generuj ponownie niezaakceptowane</button>
+        <div style="display:flex;gap:6px;margin-top:6px;">
+          <button class="kbtn" style="flex:1;color:var(--green)" onclick="kAkceptuj(null, true)">✓ zaakceptuj zaznaczone</button>
+          <button class="kbtn" style="flex:1;color:#e57373" onclick="kAkceptuj(null, false)">✗ cofnij akceptację zaznaczonych</button>
+        </div>
+        <div style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:6px;line-height:1.6;">Każdy krok robi tylko sceny zaakceptowane w poprzedniej karcie. Zaakceptowane zostają nietknięte.</div>
+      </div>
+      <div id="k-zad" style="font-family:var(--mono);font-size:10px;color:var(--muted2);margin-top:6px;">—</div>
+
+    </div>
+  </div>
+
+  <div class="gen-wrapper">
+    <button id="gen-btn" class="gen-btn book" onclick="generate()">▶ GENERUJ</button>
+  </div>
+</div>
+
+<!-- CENTER: EDITOR -->
+<div class="editor-panel">
+  <div class="editor-topbar">
+    <div class="editor-mode-badge book" id="editor-badge">BOOK</div>
+    <span style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-left:4px" id="editor-hint">tekst do przeczytania</span>
+    <div class="editor-stats">
+      <span id="char-count">0 znaków</span>
+      <span id="word-count">0 słów</span>
+      <span id="time-est">~0:00</span>
+    </div>
+  </div>
+  <div id="book-editor" class="editor-area active" style="flex-direction:column;flex:1;">
+    <textarea class="text-editor" id="book-text" placeholder="Wklej lub wpisz tekst do przeczytania..." oninput="updateStats()"></textarea>
+  </div>
+  <div id="json-editor" class="editor-area" style="flex-direction:column;flex:1;overflow-y:auto;">
+    <div id="json-items" style="flex:1;overflow-y:auto;">
+      <div id="json-empty" style="padding:40px;text-align:center;color:var(--muted);font-family:var(--mono);font-size:12px;">
+        Wczytaj plik JSON po lewej stronie,<br>a lista pozycji pojawi się tutaj.
+      </div>
+    </div>
+  </div>
+  <div id="song-editor" class="editor-area" style="flex-direction:column;flex:1;">
+    <textarea class="lyrics-editor" id="song-text" placeholder="[verse]&#10;Tutaj pierwszy wers piosenki...&#10;&#10;[chorus]&#10;Refren idzie tutaj...&#10;&#10;[bridge]&#10;Bridge, opcjonalnie..." oninput="updateStats()" style="flex:1"></textarea>
+    <div class="style-area">
+      <div class="section-label" style="margin-bottom:8px">Opis stylu muzycznego</div>
+      <textarea id="style-prompt" placeholder="np: szorski męski wokal, oldschoolowy hip-hop, głęboki bas, sample z winylu..."></textarea>
+    </div>
+  </div>
+  <div id="postprocess-editor" class="editor-area" style="flex-direction:column;flex:1;overflow-y:auto;">
+    <div style="padding:16px 28px 8px;">
+      <div class="section-label" style="margin-bottom:8px">🎧 ŚCIEŻKA</div>
+      <audio id="pp-preview-audio" controls style="width:100%;height:32px;"></audio>
+      <div id="pp-waveform-container" style="position:relative;margin-top:10px;height:140px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;overflow:hidden;">
+        <canvas id="pp-waveform-canvas" style="width:100%;height:100%;display:block;cursor:pointer;" onclick="ppWaveformClick(event)"></canvas>
+        <div id="pp-range-fill" style="position:absolute;top:0;bottom:0;left:0;width:100%;background:rgba(124,92,252,.18);pointer-events:none;display:none;"></div>
+        <div id="pp-handle-start" onpointerdown="ppHandlePointerDown('start',event)" style="position:absolute;top:0;bottom:0;left:0%;width:10px;margin-left:-5px;background:var(--accent);cursor:ew-resize;display:none;border-radius:3px;"></div>
+        <div id="pp-handle-end" onpointerdown="ppHandlePointerDown('end',event)" style="position:absolute;top:0;bottom:0;left:100%;width:10px;margin-left:-5px;background:var(--accent);cursor:ew-resize;display:none;border-radius:3px;"></div>
+      </div>
+      <div id="pp-waveform-status" style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:6px;">wybierz plik po lewej, żeby zobaczyć falę dźwiękową</div>
+      <div id="pp-fields-repaint" style="display:none;margin-top:12px;padding:12px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;">
+        <div class="section-label" style="margin-bottom:8px">Zakres do przemalowania</div>
+        <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;">
+          <div style="flex:1;min-width:100px;">
+            <div class="field-label">Start (s)</div>
+            <input type="number" id="pp-repaint-start" value="0" min="0" step="0.5" oninput="ppSyncHandlesFromInputs()">
+          </div>
+          <div style="flex:1;min-width:100px;">
+            <div class="field-label">Koniec (s) <span style="color:var(--muted)">— puste = do końca</span></div>
+            <input type="number" id="pp-repaint-end" placeholder="np. 45.0" min="0" step="0.5" oninput="ppSyncHandlesFromInputs()">
+          </div>
+          <button onclick="ppPlayRange()" style="flex:0 0 auto;padding:8px 14px;border-radius:6px;border:1px solid var(--border2);background:var(--bg4);color:var(--accent);cursor:pointer;font-family:var(--mono);font-size:11px;white-space:nowrap;">▶ odtwórz zaznaczony fragment</button>
+        </div>
+      </div>
+    </div>
+    <div style="padding:8px 28px 4px;">
+      <div class="section-label" style="margin-bottom:0">📝 SŁOWA — co ma być zaśpiewane</div>
+    </div>
+    <textarea class="lyrics-editor" id="postprocess-lyrics" placeholder="" style="flex:1;min-height:120px;padding:8px 28px 16px;"></textarea>
+    <div class="style-area">
+      <div class="section-label" style="margin-bottom:8px">🎨 STYL / OPIS MUZYCZNY <span style="color:var(--muted);text-transform:none;letter-spacing:0;">(opcjonalnie)</span></div>
+      <textarea id="pp-style-prompt" placeholder=""></textarea>
+    </div>
+  </div>
+  <div id="fx-editor" class="editor-area" style="flex-direction:column;flex:1;overflow-y:auto;">
+    <textarea class="text-editor fx-tylko-menu" id="fx-prompt" placeholder="Opis efektu po angielsku, np.&#10;A powerful lightning strike very close, sharp loud crack followed by a long rolling thunder rumble." oninput="updateStats()"></textarea>
+    <div class="style-area fx-tylko-menu" data-fx="negative">
+      <div class="section-label" style="margin-bottom:8px">Czego ma nie być <span style="color:var(--muted);text-transform:none;letter-spacing:0;">(opcjonalnie, po angielsku)</span></div>
+      <textarea id="fx-negative" placeholder="np. music, voices"></textarea>
+    </div>
+    <div id="fx-lista" class="fx-tylko-json" style="flex:1;overflow-y:auto;">
+      <div style="padding:40px;text-align:center;color:var(--muted);font-family:var(--mono);font-size:12px;">Wczytaj plik JSON po lewej stronie,<br>a lista efektów z ich ustawieniami pojawi się tutaj.</div>
+    </div>
+  </div>
+  <div id="timestamps-editor" class="editor-area" style="flex-direction:column;flex:1;overflow-y:auto;">
+    <div style="padding:12px 28px 4px;display:flex;align-items:center;gap:10px;">
+      <div class="section-label" style="margin:0;flex:1">📝 TEKST PIOSENKI — dokładnie ten, który był śpiewany</div>
+      <button onclick="document.getElementById('ts-lyrics').value=document.getElementById('song-text').value" style="padding:5px 10px;border-radius:6px;border:1px solid var(--border2);background:var(--bg4);color:#ffb74d;cursor:pointer;font-family:var(--mono);font-size:10px;">⤓ wstaw z karty Piosenka</button>
+    </div>
+    <textarea class="lyrics-editor" id="ts-lyrics" placeholder="[verse]&#10;Pierwszy wers...&#10;&#10;[chorus]&#10;Refren..." style="flex:1;min-height:200px;padding:8px 28px 16px;"></textarea>
+    <div class="style-area">
+      <div class="section-label" style="margin-bottom:8px">⏱ WYNIK</div>
+      <div id="ts-links" style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:8px;"></div>
+      <pre id="ts-result" style="font-family:var(--mono);font-size:11px;color:var(--muted2);white-space:pre-wrap;max-height:260px;overflow-y:auto;margin:0;">—</pre>
+    </div>
+  </div>
+  <div id="klip-editor" class="editor-area" style="flex-direction:column;flex:1;overflow:hidden;">
+    <div style="padding:8px 16px;display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--border);">
+      <div id="k-podsum" style="flex:1;font-family:var(--mono);font-size:11px;color:var(--muted2);">wybierz utwór po lewej</div>
+      <label style="font-family:var(--mono);font-size:10px;color:var(--muted2);display:flex;gap:6px;align-items:center;"><input type="checkbox" id="k-zazn-wsz" onchange="document.querySelectorAll('.k-zazn').forEach(c=>c.checked=this.checked);kLicz()" style="width:13px;height:13px;"> wszystkie</label>
+      <span id="k-zazn-licz" style="font-family:var(--mono);font-size:10px;color:#ffb74d;min-width:90px;">zaznaczono: 0</span>
+    </div>
+    <div id="k-montaz-wynik" style="display:none;padding:10px 16px;border-bottom:1px solid var(--border);"></div>
+    <div id="k-lista" style="flex:1;overflow-y:auto;"></div>
+    <div style="padding:8px 16px;border-top:1px solid var(--border);"><pre id="k-log">—</pre></div>
+  </div>
+</div>
+
+<!-- RIGHT: OUTPUT -->
+<div class="panel">
+  <div class="panel-title">Kolejka / Output <span id="queue-count">0 zadań</span></div>
+  <div class="output-section">
+    <div id="queue-items"></div>
+    <div id="output-empty" class="output-empty">
+      <div class="output-icon">◉</div>
+      <p>Brak aktywnych zadań.<br>Kliknij GENERUJ aby rozpocząć.</p>
+    </div>
+  </div>
+  <div style="padding:12px 16px;border-top:1px solid var(--border);">
+    <div style="font-family:var(--mono);font-size:9px;color:var(--muted);margin-bottom:8px;letter-spacing:1px;text-transform:uppercase;">Output</div>
+    <div class="wyniki-katalog" style="font-family:var(--mono);font-size:10px;color:var(--muted2);"></div>
+    <a href="/api/v1/outputs" target="_blank" style="display:inline-block;margin-top:6px;font-family:var(--mono);font-size:10px;color:var(--accent);text-decoration:none;">lista plików →</a>
+  </div>
+</div>
+</div>
+</div>
+
+<dialog id="modele-okno" style="margin:auto;max-width:760px;width:90vw;max-height:80vh;background:var(--bg2);color:var(--text);border:1px solid var(--border2);border-radius:10px;padding:20px;font-family:var(--mono);font-size:12px;line-height:1.6;">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><b style="font-size:14px">Modele</b><button class="kbtn" onclick="this.closest('dialog').close()">zamknij</button></div>
+  <p id="modele-uwaga" style="color:#ffb74d;margin:10px 0"></p>
+  <div id="modele-lista"></div>
+</dialog>
+
+<script>
+const API = location.origin + '/api/v1';
+let currentMode = 'book';
+let queueCount = 0;
+let locked = {book:false,song:false,postprocess:false};
+let currentTone = 'spokojny';
+let currentEngine = 'voxcpm2';
+let currentJsonGpu = 'cuda:0';
+
+function selectJsonGpu(device) {
+  currentJsonGpu = device;
+  document.querySelectorAll('#json-gpu .engine-tab').forEach(t => t.classList.toggle('active', t.dataset.gpu === device));
+}
+// karty wykryte przez serwer (nvidia-smi) i katalog wyników
+let katalogWynikow = 'output';
+async function kartyWczytaj() {
+  try {
+    const d = await (await fetch(API+'/karty')).json();
+    const sel = document.getElementById('song-gpu'), tabs = document.getElementById('json-gpu');
+    let zap = null; try { zap = localStorage.getItem('songGpu'); } catch(e) {}
+    sel.innerHTML = ''; tabs.innerHTML = '';
+    d.karty.forEach(k => {
+      sel.add(new Option(k.opis, k.id));
+      const t = document.createElement('div');
+      t.className = 'engine-tab'; t.dataset.gpu = 'cuda:'+k.id; t.textContent = k.opis;
+      t.onclick = () => selectJsonGpu(t.dataset.gpu);
+      tabs.append(t);
+    });
+    sel.value = d.karty.some(k => k.id === zap) ? zap : d.muzyka;
+    selectJsonGpu('cuda:'+d.lektor);
+    katalogWynikow = d.wyniki;
+    document.querySelectorAll('.wyniki-katalog').forEach(e => { e.textContent = '📁 '+d.wyniki+'/'+(e.dataset.pod||''); });
+  } catch(e) { console.error('kartyWczytaj', e); }
+}
+kartyWczytaj();
+// przycisk MODELE: co jest zainstalowane, czego brakuje i skąd to wziąć
+async function modeleStan() {
+  try {
+    const d = await (await fetch(API+'/wymagania')).json(), b = document.getElementById('modele-badge');
+    b.textContent = 'MODELE '+d.gotowe+'/'+d.wszystkie;
+    b.className = 'badge '+(d.pozycje.every(p => p.ok || p.opcja) ? 'online' : 'offline');
+    document.getElementById('modele-uwaga').textContent = d.uwaga;
+    document.getElementById('modele-lista').innerHTML = d.pozycje.map(p => {
+      const zr = p.zrodlo.startsWith('https://') ? `<a href="${kEsc(p.zrodlo)}" target="_blank" rel="noopener" style="color:var(--accent)">${kEsc(p.zrodlo)}</a>` : kEsc(p.zrodlo);
+      return `<div style="padding:8px 0;border-top:1px solid var(--border2)"><span style="color:${p.ok?'var(--green)':(p.opcja?'#ffb74d':'var(--red)')}">${p.ok?'✓':(p.opcja?'○':'✗')}</span> <b>${kEsc(p.funkcja)}</b> · ${kEsc(p.model)}${p.opcja?' <span style="color:var(--muted)">(opcjonalne)</span>':''}`
+        +`<br><span style="color:var(--muted2)">licencja: ${kEsc(p.licencja)} · ${zr}</span>`
+        +(p.brak.length ? '<br><span style="color:var(--muted2);word-break:break-all">brak: '+p.brak.map(kEsc).join('<br>brak: ')+'</span>' : '')+'</div>';
+    }).join('');
+  } catch(e) { console.error('modeleStan', e); }
+}
+modeleStan();
+let currentVoiceMode = 'clone';
+let generating = false;
+
+const ENGINE_INFO = {
+  voxcpm2: 'VoxCPM2 — polski, klonowanie głosu i głos z opisu, licencja Apache 2.0',
+  chatterbox: 'Chatterbox — polski, klonowanie głosu, licencja MIT (komercyjny)',
+};
+
+async function pollStatus() {
+  try {
+    const r = await fetch(API+'/status');
+    if(r.ok){
+      const d = await r.json();
+      const el = document.getElementById('api-status');
+      el.textContent = d.acestep_server === 'online' ? '● ACEStep online' : '● ACEStep offline';
+      el.className = 'badge ' + (d.acestep_server === 'online' ? 'online' : 'offline');
+
+      const vb = document.getElementById('voice-badge');
+      if(d.voice_samples > 0){
+        vb.textContent = '🎙️ ' + d.voice_names[0];
+        vb.className = 'badge online';
+        document.getElementById('voice-dot').style.background = 'var(--green)';
+        document.getElementById('voice-info').textContent = 'Głos: ' + d.voice_names[0];
+      } else {
+        vb.textContent = '🎙️ brak głosu';
+        vb.className = 'badge';
+        document.getElementById('voice-dot').style.background = 'var(--muted)';
+        document.getElementById('voice-info').textContent = 'Wrzuć WAV/MP3 do ./voices/ aby klonować głos';
+      }
+    }
+  } catch(e){
+    document.getElementById('api-status').textContent = '● offline';
+    document.getElementById('api-status').className = 'badge offline';
+  }
+}
+pollStatus();
+setInterval(pollStatus, 8000);
+
+function selectEngine(engine) {
+  currentEngine = engine;
+  document.querySelectorAll('#book-params .engine-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('engine-'+engine).classList.add('active');
+  document.getElementById('engine-info').textContent = ENGINE_INFO[engine];
+  const vox = engine === 'voxcpm2';
+  document.getElementById('vox-params').style.display = vox ? '' : 'none';
+  document.getElementById('stare-params').style.display = vox ? 'none' : '';
+  document.querySelectorAll('.stare-param').forEach(e => e.style.display = vox ? 'none' : '');
+}
+
+// ═══════════ VoxCPM2 — pickery (wartości i domyślne z /tts/opcje; wybór pamiętany w przeglądarce) ═══════════
+const VOX_LICZBOWE = ['tempo','tempo_probki','pauza_ms','pauza_akapit_ms','kawalek','cfg','kroki','seed'];
+let voxPickery = {};
+
+async function voxWczytaj() {
+  try {
+    const d = await (await fetch(API+'/tts/opcje')).json();
+    voxPickery = d.pickery;
+    let zap = {};
+    try { zap = JSON.parse(localStorage.getItem('vox') || '{}'); } catch(e) {}
+    for(const [k, opcje] of Object.entries(d.pickery)) {
+      const sel = document.getElementById('vox-'+k);
+      if(!sel) continue;
+      sel.innerHTML = '';
+      opcje.forEach(([w, e]) => sel.add(new Option(e, w)));
+      const chce = String(k in zap ? zap[k] : d.domyslne[k]);
+      sel.value = opcje.some(([w]) => String(w) === chce) ? chce : String(d.domyslne[k]);
+      sel.onchange = () => { voxWidok(); try { localStorage.setItem('vox', JSON.stringify(voxParametry())); } catch(e) {} };
+    }
+    voxWidok();
+  } catch(e) { console.error('voxWczytaj', e); }
+}
+
+// pokazuje tylko pickery, które działają w wybranym trybie
+function voxWidok() {
+  const t = document.getElementById('vox-tryb').value;
+  const pokaz = (k, on) => { document.querySelector('[data-vox="'+k+'"]').style.display = on ? '' : 'none'; };
+  pokaz('glos', t !== 'opis');
+  ['plec','wiek','barwa'].forEach(k => pokaz(k, t === 'opis'));
+  pokaz('tempo_probki', t === 'transkrypcja');
+  document.getElementById('vox-sekcja-styl').style.display = t === 'transkrypcja' ? 'none' : '';
+}
+
+function voxParametry() {
+  const p = {};
+  Object.keys(voxPickery).forEach(k => {
+    const sel = document.getElementById('vox-'+k);
+    if(sel && sel.value !== '') p[k] = VOX_LICZBOWE.includes(k) ? Number(sel.value) : sel.value;
+  });
+  return p;
+}
+voxWczytaj();
+
+function setMode(mode) {
+  currentMode = mode;
+  document.querySelector('.main').classList.toggle('song', mode==='song');
+  document.querySelector('.main').classList.toggle('postprocess', mode==='postprocess');
+  document.querySelector('.main').classList.toggle('fx', mode==='fx');
+  document.getElementById('fx-params').classList.toggle('active', mode==='fx');
+  document.querySelector('.main').classList.toggle('timestamps', mode==='timestamps');
+  document.getElementById('timestamps-params').classList.toggle('active', mode==='timestamps');
+  const _klip = mode.startsWith('k') && mode!=='kv';
+  document.querySelector('.main').classList.toggle('klip', _klip);
+  document.getElementById('klip-params').classList.toggle('active', _klip);
+  if(_klip) kWejdz(mode);
+  if(_klip) document.getElementById('k-akcept-panel').style.display = mode==='kmontaz' ? 'none' : '';
+  document.querySelectorAll('.mode-tab').forEach(t=>t.classList.remove('active'));
+  document.querySelector('.mode-tab.'+mode).classList.add('active');
+  document.getElementById('book-params').classList.toggle('active', mode==='book');
+  document.getElementById('song-params').classList.toggle('active', mode==='song');
+  document.getElementById('postprocess-params').classList.toggle('active', mode==='postprocess');
+  document.getElementById('json-params').classList.toggle('active', mode==='json');
+  document.getElementById('book-editor').classList.toggle('active', mode==='book');
+  document.getElementById('song-editor').classList.toggle('active', mode==='song');
+  document.getElementById('postprocess-editor').classList.toggle('active', mode==='postprocess');
+  document.getElementById('json-editor').classList.toggle('active', mode==='json');
+  document.getElementById('editor-badge').className = 'editor-mode-badge '+mode;
+  document.getElementById('editor-badge').textContent = mode.toUpperCase();
+  document.getElementById('editor-hint').textContent = mode==='book' ? 'tekst do przeczytania' : (mode==='song' ? 'lyrics piosenki' : (mode==='postprocess' ? 'edycja istniejącego pliku (lyrics zależnie od trybu)' : 'pozycje z pliku JSON'));
+  document.getElementById('gen-btn').className = 'gen-btn '+mode;
+  document.getElementById('mode-label').textContent = mode.toUpperCase()+' MODE';
+  if(mode==='postprocess') refreshPostprocessSources();
+  if(mode==='fx') fxWidok();
+  if(mode==='song') spListy();
+  if(mode==='timestamps'){ document.getElementById('editor-hint').textContent = 'tekst piosenki do dopasowania'; refreshTimestampSources(); }
+  updateStats();
+}
+
+function sliderUpdate(id, val, suffix, decimals=0) {
+  document.getElementById(id).textContent = parseFloat(val).toFixed(decimals)+suffix;
+}
+
+function updateDuration(val) {
+  const m=Math.floor(val/60), s=String(val%60).padStart(2,'0');
+  document.getElementById('dur-val').textContent = m+':'+s;
+}
+
+function updateStats() {
+  if(currentMode==='json' || currentMode==='postprocess' || currentMode==='timestamps' || currentMode.startsWith('k')) return;
+  const text = currentMode==='fx'
+    ? document.getElementById('fx-prompt').value
+    : currentMode==='book'
+    ? document.getElementById('book-text').value
+    : document.getElementById('song-text').value;
+  const chars = text.length;
+  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+  const mins = currentMode==='book' ? Math.ceil(words/150) : Math.ceil(chars/120);
+  document.getElementById('char-count').textContent = chars+' znaków';
+  document.getElementById('word-count').textContent = words+' słów';
+  document.getElementById('time-est').textContent = currentMode==='fx' ? '' : '~'+Math.floor(mins)+':00 audio';
+}
+
+function toggleChip(el, mode) {
+  el.classList.toggle('active');
+  if(el.classList.contains('active')) el.classList.add(mode);
+  else el.classList.remove(mode);
+}
+
+function selectTone(el) {
+  document.querySelectorAll('#tone-chips .chip').forEach(c=>{c.classList.remove('active','book');});
+  el.classList.add('active','book');
+  currentTone = el.textContent.trim();
+}
+
+
+
+function toggleLock(mode) {
+  locked[mode] = !locked[mode];
+  const el = document.getElementById('lock-'+mode);
+  el.classList.toggle('locked', locked[mode]);
+  el.textContent = locked[mode] ? '🔒' : '🔓';
+}
+
+function randomSeed(mode) {
+  if(!locked[mode]) document.getElementById('seed-'+mode).value = Math.floor(Math.random()*99999);
+}
+
+const PP_DEFAULTS = {
+  cover:    { lyricsPh: 'Pełny tekst piosenki — możesz go zmienić, cover wygeneruje utwór od nowa z tymi słowami.', instructionPh: 'np: zaśpiewaj bardziej energicznie / zmień wokal na żeński', stylePh: 'opcjonalnie: styl/gatunek do zachowania lub zmiany', hint: 'Nowe wykonanie źródłowego utworu. Niska siła (~0.2–0.3) = blisko oryginału, wysoka = duża zmiana całości.' },
+  repaint:  { lyricsPh: 'PEŁNY tekst piosenki, z POPRAWIONYMI słowami tylko w zaznaczonym fragmencie — resztę zostaw jak w oryginale.', instructionPh: 'np: popraw wokal w zaznaczonym fragmencie zgodnie z podanymi słowami, resztę utworu zostaw bez zmian', stylePh: 'zwykle zostaw puste — repaint sam trzyma się stylu otoczenia', hint: 'Punktowa edycja fragmentu — zaznacz go na fali dźwiękowej powyżej (przeciągnij uchwyty) albo wpisz sekundy ręcznie. Reszta utworu zostaje bez zmian.' },
+  lego:     { lyricsPh: '', instructionPh: 'opis warstwy do dołożenia/przełożenia', stylePh: '', hint: 'Dołożenie/przełożenie warstw — dokładny kształt parametrów nie jest w pełni potwierdzony w dokumentacji, traktuj eksperymentalnie.' },
+  extract:  { lyricsPh: '', instructionPh: '', stylePh: '', hint: 'Separacja na stemy — pola tekstowe poniżej są ignorowane. Może zwrócić więcej niż jeden plik naraz.' },
+  complete: { lyricsPh: 'Tekst dla brakującej/dokańczanej części.', instructionPh: 'np: dokończ utwór w tym samym stylu i tempie', stylePh: 'opcjonalnie: styl do zachowania', hint: 'Dokończenie niepełnego utworu.' },
+};
+
+function ppTaskTypeChanged() {
+  const tt = document.getElementById('pp-task-type').value;
+  const d = PP_DEFAULTS[tt] || {};
+  document.getElementById('pp-fields-cover').style.display = tt==='cover' ? 'block' : 'none';
+  document.getElementById('pp-fields-repaint').style.display = tt==='repaint' ? 'block' : 'none';
+  const showHandles = tt==='repaint';
+  document.getElementById('pp-handle-start').style.display = showHandles ? 'block' : 'none';
+  document.getElementById('pp-handle-end').style.display = showHandles ? 'block' : 'none';
+  document.getElementById('pp-range-fill').style.display = showHandles ? 'block' : 'none';
+  document.getElementById('postprocess-lyrics').placeholder = d.lyricsPh || '';
+  document.getElementById('pp-style-prompt').placeholder = d.stylePh || '';
+  document.getElementById('pp-hint').textContent = d.hint || '';
+}
+
+function ppRefToggle() {
+  document.getElementById('pp-ref-select').style.display = document.getElementById('pp-ref-enable').checked ? 'block' : 'none';
+}
+
+// ═══════════ WAVEFORM: podglad + przeciagane uchwyty start/koniec dla repaint ═══════════
+let ppAudioCtx = null;
+let ppDuration = 0;
+let ppPeaks = null;
+let ppDragging = null;
+
+function ppDownloadUrlFor(path) {
+  if(!path) return '';
+  const filename = path.split(/[\\/]/).pop();
+  return API + '/download/' + encodeURIComponent(filename);
+}
+
+function ppDrawWaveform() {
+  const canvas = document.getElementById('pp-waveform-canvas');
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  if(w===0 || h===0) return;
+  canvas.width = w*dpr; canvas.height = h*dpr;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,w,h);
+  if(!ppPeaks) return;
+  const barW = w / ppPeaks.length;
+  ctx.fillStyle = 'rgba(154,156,165,0.6)';
+  for(let i=0;i<ppPeaks.length;i++){
+    const barH = Math.max(2, ppPeaks[i]*h);
+    ctx.fillRect(i*barW, (h-barH)/2, Math.max(1,barW-1), barH);
+  }
+}
+
+async function ppLoadWaveform(url) {
+  const status = document.getElementById('pp-waveform-status');
+  status.textContent = 'ładuję falę dźwiękową...';
+  ppPeaks = null; ppDuration = 0;
+  ppDrawWaveform();
+  try {
+    const resp = await fetch(url);
+    if(!resp.ok) throw new Error('HTTP '+resp.status);
+    const buf = await resp.arrayBuffer();
+    if(!ppAudioCtx) ppAudioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    const audioBuf = await ppAudioCtx.decodeAudioData(buf);
+    ppDuration = audioBuf.duration;
+    const raw = audioBuf.getChannelData(0);
+    const canvas = document.getElementById('pp-waveform-canvas');
+    const buckets = Math.max(50, Math.floor((canvas.clientWidth||300) / 3));
+    const step = Math.floor(raw.length / buckets) || 1;
+    const peaks = new Float32Array(buckets);
+    for(let i=0;i<buckets;i++){
+      let max = 0;
+      const s = i*step, e = Math.min(s+step, raw.length);
+      for(let j=s;j<e;j++){ const v = Math.abs(raw[j]); if(v>max) max=v; }
+      peaks[i] = max;
+    }
+    ppPeaks = peaks;
+    ppDrawWaveform();
+    status.textContent = 'długość: '+ppDuration.toFixed(1)+'s — kliknij falę żeby przewinąć, przeciągnij uchwyty żeby zaznaczyć zakres';
+    document.getElementById('pp-repaint-start').value = 0;
+    document.getElementById('pp-repaint-end').value = '';
+    document.getElementById('pp-repaint-end').max = ppDuration.toFixed(2);
+    document.getElementById('pp-repaint-start').max = ppDuration.toFixed(2);
+    ppSyncHandlesFromInputs();
+  } catch(e) {
+    console.error('ppLoadWaveform', e);
+    status.textContent = '⚠ nie udało się wczytać podglądu fali (' + e.message + ') — wpisz sekundy ręcznie poniżej';
+  }
+}
+
+function ppTimeToPercent(t) { return ppDuration ? Math.min(100, Math.max(0, (t/ppDuration)*100)) : 0; }
+function ppPercentToTime(p) { return (p/100) * ppDuration; }
+
+function ppSyncHandlesFromInputs() {
+  if(!ppDuration) return;
+  const start = parseFloat(document.getElementById('pp-repaint-start').value)||0;
+  const endRaw = document.getElementById('pp-repaint-end').value;
+  const end = endRaw ? parseFloat(endRaw) : ppDuration;
+  const sPct = ppTimeToPercent(start), ePct = ppTimeToPercent(end);
+  document.getElementById('pp-handle-start').style.left = sPct+'%';
+  document.getElementById('pp-handle-end').style.left = ePct+'%';
+  const fill = document.getElementById('pp-range-fill');
+  fill.style.left = sPct+'%';
+  fill.style.width = Math.max(0, ePct-sPct)+'%';
+}
+
+function ppHandlePointerDown(which, e) {
+  e.preventDefault();
+  ppDragging = which;
+  document.addEventListener('pointermove', ppHandlePointerMove);
+  document.addEventListener('pointerup', ppHandlePointerUp);
+}
+
+function ppHandlePointerMove(e) {
+  if(!ppDragging || !ppDuration) return;
+  const canvas = document.getElementById('pp-waveform-canvas');
+  const rect = canvas.getBoundingClientRect();
+  let pct = ((e.clientX - rect.left) / rect.width) * 100;
+  pct = Math.min(100, Math.max(0, pct));
+  const t = ppPercentToTime(pct);
+  const startInput = document.getElementById('pp-repaint-start');
+  const endInput = document.getElementById('pp-repaint-end');
+  const curStart = parseFloat(startInput.value)||0;
+  const curEnd = endInput.value ? parseFloat(endInput.value) : ppDuration;
+  if(ppDragging === 'start'){
+    startInput.value = Math.max(0, Math.min(t, curEnd-0.1)).toFixed(2);
+  } else {
+    endInput.value = Math.min(ppDuration, Math.max(t, curStart+0.1)).toFixed(2);
+  }
+  ppSyncHandlesFromInputs();
+}
+
+function ppHandlePointerUp() {
+  ppDragging = null;
+  document.removeEventListener('pointermove', ppHandlePointerMove);
+  document.removeEventListener('pointerup', ppHandlePointerUp);
+}
+
+function ppWaveformClick(e) {
+  if(ppDragging || !ppDuration) return;
+  const canvas = document.getElementById('pp-waveform-canvas');
+  const rect = canvas.getBoundingClientRect();
+  const pct = ((e.clientX - rect.left) / rect.width) * 100;
+  const audio = document.getElementById('pp-preview-audio');
+  if(audio && audio.src) audio.currentTime = ppPercentToTime(pct);
+}
+
+function ppPlayRange() {
+  const audio = document.getElementById('pp-preview-audio');
+  if(!audio || !audio.src || !ppDuration) return;
+  const start = parseFloat(document.getElementById('pp-repaint-start').value)||0;
+  const endRaw = document.getElementById('pp-repaint-end').value;
+  const end = endRaw ? parseFloat(endRaw) : ppDuration;
+  audio.currentTime = start;
+  audio.play();
+  const onTick = () => {
+    if(audio.currentTime >= end || audio.ended){
+      audio.pause();
+      audio.removeEventListener('timeupdate', onTick);
+    }
+  };
+  audio.addEventListener('timeupdate', onTick);
+}
+
+function ppSourceChanged() {
+  const path = document.getElementById('pp-src-select').value;
+  const audio = document.getElementById('pp-preview-audio');
+  if(!path){
+    audio.removeAttribute('src'); audio.load();
+    ppPeaks = null; ppDuration = 0;
+    ppDrawWaveform();
+    document.getElementById('pp-waveform-status').textContent = 'wybierz plik, żeby zobaczyć falę dźwiękową';
+    return;
+  }
+  const url = ppDownloadUrlFor(path);
+  audio.src = url;
+  ppLoadWaveform(url);
+}
+
+async function refreshPostprocessSources() {
+  const srcSel = document.getElementById('pp-src-select');
+  const refSel = document.getElementById('pp-ref-select');
+  try {
+    const r = await fetch(API+'/outputs');
+    if(!r.ok) throw new Error('status '+r.status);
+    const d = await r.json();
+    const prevSrc = srcSel.value, prevRef = refSel.value;
+    if(!d.files || !d.files.length){
+      srcSel.innerHTML = '<option value="">— brak plików w output/ —</option>';
+      refSel.innerHTML = '<option value="">— brak —</option>';
+      ppSourceChanged();
+      return;
+    }
+    const opts = d.files.map(f=>`<option value="${f.path}">${f.name} (${f.mode})</option>`).join('');
+    srcSel.innerHTML = opts;
+    refSel.innerHTML = '<option value="">— brak —</option>' + opts;
+    if(d.files.some(f=>f.path===prevSrc)) srcSel.value = prevSrc;
+    if(d.files.some(f=>f.path===prevRef)) refSel.value = prevRef;
+    const audio = document.getElementById('pp-preview-audio');
+    if(srcSel.value !== prevSrc || !audio.src) ppSourceChanged();
+  } catch(e) {
+    srcSel.innerHTML = '<option value="">— błąd wczytywania listy —</option>';
+    console.error('refreshPostprocessSources', e);
+  }
+}
+
+const PRESETS = {
+  safe:       { temp: 30, rep: 150, topk: 30 },
+  balanced:   { temp: 70, rep: 100, topk: 50 },
+  expressive: { temp: 88, rep:  60, topk: 75 },
+};
+
+function applyPreset(name, e) {
+  const p = PRESETS[name];
+  document.getElementById('inf-temp').value = p.temp;
+  document.getElementById('inf-rep').value = p.rep;
+  document.getElementById('inf-topk').value = p.topk;
+  document.getElementById('inf-temp-val').textContent = (p.temp/100).toFixed(2);
+  document.getElementById('inf-rep-val').textContent = (p.rep/10).toFixed(1);
+  document.getElementById('inf-topk-val').textContent = p.topk;
+  document.querySelectorAll('.preset-chip').forEach(c => c.classList.remove('active'));
+  e.target.classList.add('active');
+}
+
+function clearPreset() {
+  document.querySelectorAll('.preset-chip').forEach(c => c.classList.remove('active'));
+}
+
+async function generate() {
+  if(generating) return;
+  if(currentMode==='json'){
+    generating = true;
+    const btn = document.getElementById('gen-btn');
+    btn.textContent = '⏳ batch trwa...'; btn.disabled = true;
+    try { await runJsonBatch(); } finally {
+      btn.textContent = '▶ GENERUJ'; btn.disabled = false; generating = false;
+    }
+    return;
+  }
+  if(currentMode==='fx' && fxTrybAkt==='json'){
+    generating = true;
+    const btn = document.getElementById('gen-btn');
+    btn.textContent = '⏳ batch trwa...'; btn.disabled = true;
+    try { await fxBatch(); } finally {
+      btn.textContent = '▶ GENERUJ'; btn.disabled = false; generating = false;
+    }
+    return;
+  }
+  if(currentMode==='fx' && !document.getElementById('fx-prompt').value.trim()){
+    alert('Wpisz opis efektu.');
+    return;
+  }
+  if(currentMode==='postprocess' && !document.getElementById('pp-src-select').value){
+    alert('Wybierz plik źródłowy w sekcji "Plik źródłowy" po lewej.');
+    return;
+  }
+  generating = true;
+  const btn = document.getElementById('gen-btn');
+  btn.textContent = '⏳ generowanie...';
+  btn.disabled = true;
+
+  const mode = currentMode;
+  queueCount++;
+  document.getElementById('queue-count').textContent = queueCount+' zadań';
+  document.getElementById('output-empty').style.display = 'none';
+
+  const id = 'job-'+Date.now();
+  const text = mode==='book' ? document.getElementById('book-text').value.trim()
+             : mode==='song' ? document.getElementById('song-text').value.trim()
+             : mode==='fx' ? document.getElementById('fx-prompt').value.trim()
+             : '';
+  let label;
+  if(mode==='postprocess'){
+    const srcOpt = document.getElementById('pp-src-select').selectedOptions[0];
+    const srcName = srcOpt ? srcOpt.textContent : 'plik';
+    label = document.getElementById('pp-task-type').value.toUpperCase()+': '+srcName;
+  } else {
+    label = (text ? text.substring(0,30) : (mode==='book' ? 'Tekst' : 'Piosenka'))+'…';
+  }
+  const dur = mode==='song' ? document.getElementById('dur-val').textContent : '—';
+
+  const item = document.createElement('div');
+  item.className = 'queue-item';
+  item.id = id;
+  item.innerHTML = `
+    <div class="queue-item-top">
+      <div class="queue-item-name">${label}</div>
+      <div class="queue-item-mode ${mode}">${mode.toUpperCase()}</div>
+    </div>
+    <div class="progress-bar"><div class="progress-fill ${mode}" id="pf-${id}" style="width:5%"></div></div>
+    <div class="queue-item-meta">
+      <span id="status-${id}">wysyłanie...</span>
+      ${mode==='song' ? '<span>'+dur+'</span>' : ''}
+      <span id="pct-${id}">—</span>
+    </div>
+  `;
+  document.getElementById('queue-items').prepend(item);
+
+  let fakePct = 5;
+  const fakeInterval = setInterval(()=>{
+    fakePct = Math.min(fakePct + Math.random()*1.5, 90);
+    document.getElementById('pf-'+id).style.width = fakePct+'%';
+  }, 1500);
+
+  // dokleja waveform+audio+download dla JEDNEGO pliku wynikowego do queue-item
+  function addAudioBlock(path){
+    const filename = path.split(/[\\/]/).pop();
+    const dlUrl = API+'/download/'+filename;
+
+    const waveform = document.createElement('div');
+    waveform.className = 'waveform';
+    waveform.innerHTML = Array(40).fill(0).map(()=>`<div class="waveform-bar ${mode}" style="height:${4+Math.random()*32}px"></div>`).join('');
+    item.appendChild(waveform);
+
+    const audio = document.createElement('audio');
+    audio.controls = true;
+    audio.src = dlUrl;
+    audio.style.cssText = 'width:100%;margin-top:6px;height:28px;';
+    item.appendChild(audio);
+
+    const dl = document.createElement('a');
+    dl.href = dlUrl;
+    dl.download = filename;
+    dl.className = 'dl-btn';
+    dl.textContent = '⬇ '+filename;
+    item.appendChild(dl);
+  }
+
+  try {
+    let payload, endpoint;
+
+    if(mode === 'book'){
+      endpoint = '/synthesize/book';
+      payload = {
+        text: text || 'Testowy tekst.',
+        tone: currentTone,
+        speed: parseFloat(document.getElementById('speed-val').textContent),
+        pause_between_paragraphs_ms: parseInt(document.getElementById('pause-val').textContent),
+        chunk_size: parseInt(document.getElementById('chunk-val').textContent),
+        output_format: document.getElementById('book-format').value,
+        seed: parseInt(document.getElementById('seed-book').value),
+        tts_engine: currentEngine,
+        language: document.getElementById('book-lang').value,
+        book_title: document.getElementById('book-title').value,
+        book_author: document.getElementById('book-author').value,
+        vox: voxParametry(),
+        xtts_speaker: '',
+        inf_temperature: parseFloat(document.getElementById('inf-temp-val').textContent),
+        inf_repetition_penalty: parseFloat(document.getElementById('inf-rep-val').textContent),
+        inf_top_k: parseInt(document.getElementById('inf-topk-val').textContent),
+      };
+    } else if(mode === 'song'){
+      endpoint = '/synthesize/song';
+      const genres = [...document.querySelectorAll('#genre-chips .chip.active.song')].map(c=>c.textContent.trim()).join(', ');
+      const styleText = document.getElementById('style-prompt').value;
+      payload = {
+        lyrics: text || '[verse]\nTestowy tekst piosenki',
+        style_prompt: [styleText, genres].filter(Boolean).join(', '),
+        duration: (()=>{ const v=document.getElementById('dur-val').textContent.split(':'); return parseInt(v[0])*60+parseInt(v[1]); })(),
+        bpm: parseInt(document.getElementById('bpm-val').textContent),
+        language: document.getElementById('lang-select').value,
+        key_scale: document.getElementById('key-scale-select').value,
+        thinking: document.getElementById('thinking-toggle').checked,
+        temperature: parseFloat(document.getElementById('temp-val').textContent),
+        top_p: parseFloat(document.getElementById('topp-val').textContent),
+        cfg_scale: parseFloat(document.getElementById('cfg-val').textContent),
+        steps: parseInt(document.getElementById('steps-val').textContent),
+        output_format: document.getElementById('song-format').value,
+        seed: parseInt(document.getElementById('seed-song').value),
+        gpu: document.getElementById('song-gpu').value,
+      };
+    } else if(mode === 'fx'){
+      endpoint = '/synthesize/fx';
+      payload = Object.assign(fxParametry(), {prompt: text, negative: document.getElementById('fx-negative').value.trim()});
+    } else {
+      endpoint = '/synthesize/postprocess';
+      const refEnabled = document.getElementById('pp-ref-enable').checked;
+      const repaintEndRaw = document.getElementById('pp-repaint-end').value;
+      payload = {
+        src_path: document.getElementById('pp-src-select').value,
+        task_type: document.getElementById('pp-task-type').value,
+        lyrics: document.getElementById('postprocess-lyrics').value.trim(),
+        style_prompt: document.getElementById('pp-style-prompt').value.trim(),
+        vocal_language: document.getElementById('pp-lang-select').value,
+        reference_audio_path: refEnabled ? document.getElementById('pp-ref-select').value : '',
+        audio_cover_strength: parseFloat(document.getElementById('pp-strength-val').textContent),
+        repainting_start: parseFloat(document.getElementById('pp-repaint-start').value || 0),
+        repainting_end: repaintEndRaw ? parseFloat(repaintEndRaw) : null,
+        output_format: document.getElementById('pp-format').value,
+        seed: parseInt(document.getElementById('seed-postprocess').value),
+      };
+    }
+
+    document.getElementById('status-'+id).textContent = 'generowanie...';
+
+    const r = await fetch(API+endpoint, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(payload)
+    });
+
+    clearInterval(fakeInterval);
+
+    if(r.ok){
+      const result = await r.json();
+      document.getElementById('pf-'+id).style.width = '100%';
+      document.getElementById('pf-'+id).classList.add('done');
+      document.getElementById('status-'+id).textContent = '✓ gotowe';
+
+      if(mode === 'postprocess'){
+        const paths = result.paths && result.paths.length ? result.paths : [result.path];
+        document.getElementById('pct-'+id).textContent = paths.length+' plik'+(paths.length===1?'':'i')+' · '+result.elapsed_s+'s czas';
+        paths.forEach(addAudioBlock);
+        refreshPostprocessSources(); // nowy plik od razu dostepny jako kolejne zrodlo
+      } else {
+        document.getElementById('pct-'+id).textContent = result.duration_s+'s audio · '+result.elapsed_s+'s czas'+(mode==='fx' ? ' · seed '+result.seed_used : '');
+        addAudioBlock(result.path);
+      }
+
+    } else {
+      const err = await r.json().catch(()=>({detail:'błąd'}));
+      document.getElementById('pf-'+id).style.width = '100%';
+      document.getElementById('pf-'+id).classList.add('error');
+      document.getElementById('status-'+id).textContent = '✗ '+( err.detail||r.status);
+    }
+  } catch(e){
+    clearInterval(fakeInterval);
+    document.getElementById('pf-'+id).style.width = '100%';
+    document.getElementById('pf-'+id).classList.add('error');
+    document.getElementById('status-'+id).textContent = '✗ brak połączenia z API';
+    console.error(e);
+  }
+
+  generating = false;
+  btn.textContent = '▶ GENERUJ';
+  btn.disabled = false;
+}
+
+
+// ═══════════ ZAKŁADKA JSON — batch przez TE SAME endpointy co KSIĄŻKA/PIOSENKA ═══════════
+let jsonData = null, jsonStopFlag = false;
+
+function jsonItemType(i){
+  const t = String(i.type||'').toLowerCase();
+  if(['music','muzyka','podklad','podkład'].includes(t)) return 'music';
+  if(['fx','sfx','efekt','effects'].includes(t)) return 'fx';
+  if(!i.text && (i.style||i.prompt)) return 'music';
+  return 'narracja';
+}
+
+function loadJsonFile(input){
+  const f = input.files[0];
+  if(!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      jsonData = JSON.parse(reader.result);
+      if(!Array.isArray(jsonData.items) || !jsonData.items.length) throw new Error("brak listy 'items'");
+    } catch(e){
+      jsonData = null;
+      document.getElementById('json-settings').textContent = '✗ Błędny plik: '+e.message;
+      return;
+    }
+    const s = jsonData.settings || {}, v = s.voice || {};
+    const counts = {narracja:0, music:0, fx:0};
+    jsonData.items.forEach(i=>counts[jsonItemType(i)]++);
+    document.getElementById('json-settings').innerHTML =
+      'głos: <b>'+(v.name||'—')+'</b> · ton: '+(v.tone||'—')+
+      '<br>język: '+(s.language||'pl')+' · format: '+(s.format||'ogg')+
+      '<br>narracja: <b>'+counts.narracja+'</b> · music: <b>'+counts.music+'</b> · fx: <b>'+counts.fx+'</b>';
+    document.getElementById('json-empty').style.display = 'none';
+    document.getElementById('json-items').innerHTML = jsonData.items.map(i=>{
+      const tp = jsonItemType(i);
+      const col = tp==='narracja' ? 'var(--book)' : (tp==='music' ? 'var(--song)' : '#e0a06c');
+      return '<div class="json-item" id="ji-'+i.id+'">'
+        +'<span class="st queued" id="ji-st-'+i.id+'">queued</span>'
+        +'<span style="width:62px;flex-shrink:0;font-size:9px;text-transform:uppercase;color:'+col+'">'+tp+'</span>'
+        +'<span class="fid">'+(i.file||i.id)+'</span>'
+        +'<span class="txt">'+((i.text||i.style||i.prompt||'').substring(0,90))+'</span>'
+        +'<span id="ji-dl-'+i.id+'"></span></div>';
+    }).join('');
+  };
+  reader.readAsText(f);
+}
+
+function stopJsonBatch(){ jsonStopFlag = true; }
+
+// M31: KAZDE zadanie generowania trwa minuty. Zwykly fetch() nie ma wlasnego limitu,
+// ale przy zerwaniu polaczenia rzuca TypeError "Failed to fetch" bez zadnego kontekstu
+// i pozycja ladowala jako trwale "failed". Teraz: wlasny AbortController z dlugim
+// limitem, PONAWIANIE przy bledach sieci/5xx oraz czytelny komunikat.
+const REQ_TIMEOUT_MS = 30*60*1000;   // 30 min na pojedyncze zadanie
+const REQ_PROBY = 3;                 // tyle podejsc, zanim uznamy porazke
+
+async function fetchDlugie(url, opcje, onProba){
+  let ostatni = null;
+  for(let proba=1; proba<=REQ_PROBY; proba++){
+    if(proba>1 && onProba) onProba(proba);
+    const ac = new AbortController();
+    const t = setTimeout(()=>ac.abort(), REQ_TIMEOUT_MS);
+    try{
+      const r = await fetch(url, Object.assign({}, opcje, {signal: ac.signal, keepalive:false}));
+      clearTimeout(t);
+      if(r.status>=500 && proba<REQ_PROBY){            // blad serwera - warto ponowic
+        ostatni = new Error('HTTP '+r.status+': '+(await r.text()).slice(0,200));
+        await new Promise(res=>setTimeout(res, 5000*proba));
+        continue;
+      }
+      return r;
+    }catch(e){
+      clearTimeout(t);
+      // TypeError = zerwane polaczenie (serwer zajety/restart), AbortError = nasz limit
+      ostatni = (e.name==='AbortError')
+        ? new Error('przekroczono limit '+(REQ_TIMEOUT_MS/60000)+' min')
+        : new Error('utracono polaczenie z serwerem ('+e.message+')');
+      if(proba<REQ_PROBY) await new Promise(res=>setTimeout(res, 5000*proba));
+    }
+  }
+  throw ostatni;
+}
+
+async function runJsonBatch(){
+  if(!jsonData){ alert('Najpierw wczytaj plik JSON.'); return; }
+  jsonStopFlag = false;
+  const s = jsonData.settings || {}, v = s.voice || {};
+  const fmt = (s.format || 'ogg').toLowerCase();
+  const batch = new Date().toISOString().replace(/[-:T]/g,'').slice(0,15);
+  let done = 0, failed = 0;
+
+  for(const item of jsonData.items){
+    if(jsonStopFlag) break;
+    const st = document.getElementById('ji-st-'+item.id);
+    if(st){ st.textContent='processing'; st.className='st processing'; }
+    document.getElementById('json-progress').innerHTML =
+      '⏳ trwa — gotowe: <b>'+done+'</b> / '+jsonData.items.length+
+      (failed?' · błędy: <b style="color:#e57373">'+failed+'</b>':'')+'<br>teraz: '+item.id;
+
+    const tp = jsonItemType(item);
+    let endpoint, payload, trim = null;
+    if(tp==='music' || tp==='fx'){
+      const dur = parseInt(item.duration || (tp==='fx'?8:60));
+      trim = dur < 30 ? dur : null;
+      endpoint = '/synthesize/song';
+      payload = {
+        lyrics: item.lyrics || '[instrumental]',
+        style_prompt: item.style || item.prompt || '',
+        duration: Math.max(30, dur),
+        bpm: parseInt(item.bpm || document.getElementById('bpm-val').textContent),
+        language: s.language || 'pl',
+        temperature: parseFloat(document.getElementById('temp-val').textContent),
+        top_p: parseFloat(document.getElementById('topp-val').textContent),
+        cfg_scale: parseFloat(document.getElementById('cfg-val').textContent),
+        steps: parseInt(document.getElementById('steps-val').textContent),
+        output_format: 'wav',
+        seed: parseInt(item.seed || document.getElementById('seed-song').value),
+        gpu: document.getElementById('song-gpu').value,
+      };
+    } else {
+      endpoint = '/synthesize/book';
+      payload = {
+        text: item.text || '',
+        tone: item.tone || v.tone || currentTone,
+        speed: parseFloat(document.getElementById('speed-val').textContent),
+        pause_between_paragraphs_ms: parseInt(document.getElementById('pause-val').textContent),
+        chunk_size: parseInt(document.getElementById('chunk-val').textContent),
+        output_format: 'wav',
+        seed: parseInt(document.getElementById('seed-book').value),
+        tts_engine: s.tts_engine || currentEngine,
+        device: currentJsonGpu,
+        voice_wav: item.voice_wav || v.wav || '',
+        language: s.language || document.getElementById('book-lang').value,
+        book_title: '', book_author: '',
+        vox: Object.assign(voxParametry(), {device: currentJsonGpu}),
+        z_json: {item: item, settings: s},        // głos z pliku (opis_glosu / vox), inaczej domyślny — wybiera serwer
+        xtts_speaker: item.voice || v.name || '',
+        inf_temperature: parseFloat(document.getElementById('inf-temp-val').textContent),
+        inf_repetition_penalty: parseFloat(document.getElementById('inf-rep-val').textContent),
+        inf_top_k: parseInt(document.getElementById('inf-topk-val').textContent),
+      };
+    }
+
+    try{
+      const r = await fetchDlugie(API+endpoint, {method:'POST',
+        headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)},
+        (proba)=>{ if(st){ st.textContent='proba '+proba; st.className='st processing'; } });
+      if(!r.ok) throw new Error('HTTP '+r.status+': '+(await r.text()).slice(0,300));
+      const result = await r.json();
+
+      const target = item.file || (item.id+'.'+fmt);
+      const sv = await fetchDlugie(API+'/json/save_as', {method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({src_path: result.path, target_name: target, batch: batch, trim_seconds: trim})});
+      if(!sv.ok) throw new Error('save_as: '+(await sv.text()).slice(0,300));
+      const saved = await sv.json();
+
+      done++;
+      if(st){ st.textContent='done'; st.className='st done'; }
+      const dl = document.getElementById('ji-dl-'+item.id);
+      if(dl) dl.innerHTML = '<a href="'+API+'/json/file/'+batch+'/'+saved.saved+'" target="_blank" style="color:#4fc3f7;text-decoration:none;">⬇</a>';
+    }catch(e){
+      failed++;
+      if(st){ st.textContent='failed'; st.className='st failed'; }
+      const row = document.getElementById('ji-'+item.id);
+      if(row && !row.querySelector('.err-text')){
+        const el = document.createElement('div');
+        el.className='err-text';
+        el.style.cssText='flex-basis:100%;color:#e57373;font-size:10px;padding:2px 0 0 78px;user-select:text;white-space:pre-wrap;word-break:break-all;';
+        el.textContent = e.message;
+        row.style.flexWrap='wrap'; row.appendChild(el);
+      }
+    }
+    if(done>0){
+      const zl = document.getElementById('json-zip-link');
+      zl.style.display='inline-block'; zl.href=API+'/json/zip/'+batch;
+    }
+  }
+  document.getElementById('json-progress').innerHTML =
+    (jsonStopFlag?'■ zatrzymano':'■ zakończono')+' — gotowe: <b>'+done+'</b> / '+jsonData.items.length+
+    (failed?' · błędy: <b style="color:#e57373">'+failed+'</b>':'');
+}
+
+// ═══════════ ZAKŁADKA FX — MOSS-SoundEffect; tryb „menu” (pickery) i „json” (ustawienia każdego efektu z pliku, wg id) ═══════════
+const FX_POLA = ['model','sekundy','format','kroki','cfg','sigma_shift','seed','device'];
+const FX_TEKST = ['model','format','device'];
+let fxOpcje = null;
+let fxTrybAkt = 'menu', fxPlan = null, fxNazwa = '', fxStop = false;
+
+async function fxWczytaj(){
+  try {
+    const d = await (await fetch(API+'/fx/opcje')).json();
+    let zap = {};
+    try { zap = JSON.parse(localStorage.getItem('fx') || '{}'); } catch(e) {}
+    fxOpcje = d;
+    const zapisz = () => { try { localStorage.setItem('fx', JSON.stringify(fxParametry())); } catch(e) {} };
+    FX_POLA.forEach(k => {
+      const sel = document.getElementById('fx-'+k);
+      if(k !== 'kroki') fxLista(sel, d.pickery[k], k in zap ? zap[k] : d.domyslne[k], d.domyslne[k]);
+      sel.onchange = () => { if(k === 'model') fxModel(); zapisz(); };
+    });
+    fxModel(zap.kroki);
+  } catch(e) { console.error('fxWczytaj', e); }
+}
+
+function fxLista(sel, opcje, chce, dom){
+  sel.innerHTML = '';
+  opcje.forEach(([w, e]) => sel.add(new Option(e, w)));
+  const jest = v => opcje.some(([w]) => String(w) === String(v));
+  sel.value = String(jest(chce) ? chce : (jest(dom) ? dom : opcje[0][0]));
+}
+
+// pickery zależne od modelu: kroki, najdłuższy czas, karty; parametry, których model nie używa, są ukryte
+function fxModel(kroki){
+  const m = fxOpcje.modele[document.getElementById('fx-model').value], el = k => document.getElementById('fx-'+k);
+  fxLista(el('kroki'), m.kroki, kroki, m.domyslne.kroki);
+  fxLista(el('sekundy'), fxOpcje.pickery.sekundy.filter(([s]) => s <= m.max_s), el('sekundy').value, fxOpcje.domyslne.sekundy);
+  fxWidok();
+  document.querySelectorAll('[data-fx]').forEach(e => { e.style.display = m.parametry.includes(e.dataset.fx) ? '' : 'none'; });
+}
+
+function fxParametry(){
+  const p = {};
+  FX_POLA.forEach(k => { const v = document.getElementById('fx-'+k).value; p[k] = FX_TEKST.includes(k) ? v : Number(v); });
+  return p;
+}
+
+function fxTryb(t){
+  if(generating) return;
+  fxTrybAkt = t;
+  fxWidok();
+}
+
+function fxWidok(){
+  const json = fxTrybAkt==='json';
+  if(fxOpcje){        // w batchu o karcie decyduje model każdego efektu - pełna lista; w menu tylko karty wybranego modelu
+    const dev = document.getElementById('fx-device'), m = fxOpcje.modele[document.getElementById('fx-model').value];
+    fxLista(dev, fxOpcje.pickery.device.filter(([d]) => json || m.karty.includes(d)), dev.value, fxOpcje.domyslne.device);
+  }
+  document.querySelector('.main').classList.toggle('fx-json', json);
+  document.getElementById('fx-tryb-menu').classList.toggle('active', !json);
+  document.getElementById('fx-tryb-json').classList.toggle('active', json);
+  if(currentMode==='fx') document.getElementById('editor-hint').textContent = json ? 'efekty z pliku JSON' : 'opis efektu';
+}
+
+function fxOpis(p, seed){
+  return `${p.model} · ${p.sekundy} s · kroki ${p.kroki}`+(p.parametry.includes('cfg') ? ` · cfg ${p.cfg} · shift ${p.sigma_shift}` : '')+` · seed ${seed}`;
+}
+
+async function fxWczytajPlik(input){
+  const f = input.files[0];
+  if(!f) return;
+  if(generating){ alert('Batch trwa — plik można zmienić po jego zakończeniu.'); input.value=''; return; }
+  const info = document.getElementById('fx-plik-info');
+  fxPlan = null;
+  document.getElementById('fx-lista').innerHTML = '';
+  try {
+    const r = await fetch(API+'/fx/plan', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(JSON.parse(await f.text()))});
+    const d = await r.json();
+    if(!r.ok) throw new Error(typeof d.detail==='string' ? d.detail : 'plik musi zawierać obiekt z listą „items”');
+    fxPlan = d.plan; fxNazwa = f.name.replace(/\.json$/i,'');
+  } catch(e){ info.textContent = '✗ Błędny plik: '+e.message; return; }
+  finally { input.value = ''; }
+  const ile = k => fxPlan.filter(p=>p[k]).length;
+  info.innerHTML = kEsc(f.name)+'<br>efekty: <b>'+(fxPlan.length-ile('blad')-ile('pominiety'))+'</b>'
+    +(ile('pominiety') ? ' · pominięte: '+ile('pominiety') : '')
+    +(ile('blad') ? ' · <b style="color:#e57373">błędne: '+ile('blad')+'</b>' : '');
+  document.getElementById('fx-lista').innerHTML = fxPlan.map((p,i)=>{
+    const ust = p.sekundy ? fxOpis(p, p.seed<0?'losowy':p.seed) : '';
+    const st = p.blad ? ['failed','błąd'] : p.pominiety ? ['queued','pominięty'] : ['queued','czeka'];
+    const uw = p.blad || p.pominiety || p.uwaga;
+    return `<div class="json-item" style="flex-wrap:wrap"><span class="st ${st[0]}" id="fx-st-${i}">${st[1]}</span>`
+      +`<span class="fid" title="${kEsc(p.file||'')}">${kEsc(p.id)}</span><span class="fx-ust" id="fx-ust-${i}">${ust}</span>`
+      +`<span class="txt" style="min-width:80px" title="${kEsc(p.prompt||'')}">${kEsc(p.prompt||'')}</span><span id="fx-dl-${i}"></span>`
+      +`<div class="fx-info" id="fx-info-${i}" style="color:${p.blad?'#e57373':'var(--muted)'};${uw?'':'display:none'}">${kEsc(uw||'')}</div></div>`;
+  }).join('');
+}
+
+async function fxBatch(){
+  if(!fxPlan){ alert('Najpierw wczytaj plik JSON.'); return; }
+  fxStop = false;
+  const device = document.getElementById('fx-device').value;
+  const batch = 'fx_'+fxNazwa.replace(/[^\p{L}\p{N}._-]/gu,'')+'_'+new Date().toISOString().replace(/[-:T]/g,'').slice(0,14);
+  // efekty tego samego modelu po kolei - bez przeładowywania modeli na przemian
+  const kolej = Object.keys(fxOpcje.modele);
+  const praca = fxPlan.map((p,i)=>[p,i]).filter(([p])=>!p.blad && !p.pominiety).sort((a,b)=>kolej.indexOf(a[0].model)-kolej.indexOf(b[0].model));
+  const postep = document.getElementById('fx-postep');
+  const stan = (i, klasa, tekst) => { const e = document.getElementById('fx-st-'+i); e.className = 'st '+klasa; e.textContent = tekst; };
+  praca.forEach(([p,i]) => stan(i, 'queued', 'czeka'));
+  let done = 0, failed = 0;
+  const licz = () => 'gotowe: <b>'+done+'</b> / '+praca.length+(failed?' · błędy: <b style="color:#e57373">'+failed+'</b>':'');
+  for(const [p,i] of praca){
+    if(fxStop) break;
+    stan(i, 'processing', 'generuje');
+    postep.innerHTML = '⏳ trwa — '+licz()+'<br>teraz: '+kEsc(p.id);
+    const info = document.getElementById('fx-info-'+i);
+    try {
+      // tylko ustawienia tego efektu z pliku; z menu wyłącznie karta graficzna
+      const body = {model:p.model, prompt:p.prompt, negative:p.negative, sekundy:p.sekundy, kroki:p.kroki, cfg:p.cfg, sigma_shift:p.sigma_shift, seed:p.seed, format:p.format, device};
+      const opcje = b => ({method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(b)});
+      const r = await fetchDlugie(API+'/synthesize/fx', opcje(body), n => stan(i, 'processing', 'próba '+n));
+      const w = await r.json();
+      if(!r.ok) throw new Error(typeof w.detail==='string' ? w.detail : JSON.stringify(w.detail));
+      const sv = await fetchDlugie(API+'/json/save_as', opcje({src_path:w.path, target_name:p.file, batch, przenies:true}));
+      const z = await sv.json();
+      if(!sv.ok) throw new Error('save_as: '+z.detail);
+      done++;
+      stan(i, 'done', '✓ gotowe');
+      document.getElementById('fx-ust-'+i).textContent = fxOpis(p, w.seed_used);
+      const url = API+'/json/file/'+batch+'/'+encodeURIComponent(z.saved);
+      document.getElementById('fx-dl-'+i).innerHTML = `<audio controls preload="none" src="${url}" style="width:180px;height:24px;margin:0;vertical-align:middle"></audio> <a href="${url}" target="_blank" style="color:#e0a06c;text-decoration:none;">⬇</a>`;
+      info.style.display = p.uwaga ? '' : 'none';
+      info.style.color = 'var(--muted)'; info.textContent = p.uwaga || '';
+      const zl = document.getElementById('fx-zip');
+      zl.style.display = 'inline-block'; zl.href = API+'/json/zip/'+batch;
+    } catch(e){
+      failed++;
+      stan(i, 'failed', '✗ błąd');
+      info.style.display = ''; info.style.color = '#e57373'; info.textContent = e.message;
+    }
+  }
+  postep.innerHTML = (fxStop?'■ zatrzymano':'■ zakończono')+' — '+licz()+'<br>📁 '+batch;
+}
+fxWczytaj();
+
+ppTaskTypeChanged(); // bezpiecznie na koncu - po deklaracji PP_DEFAULTS i wszystkich funkcji
+
+// ---------- projekty karty Piosenka: zapis / odczyt calego stanu karty (projekty/<nazwa>.json)
+function spPola() {                       // wszystkie pola parametrow karty po kolei (suwaki nie maja id)
+  return [...document.querySelectorAll('#song-params input, #song-params select, #song-params textarea')]
+    .filter(e => !e.closest('#song-projekt'));
+}
+function spUstaw(e, v) {
+  if(e.type === 'checkbox') e.checked = !!v; else e.value = v;
+  e.dispatchEvent(new Event('input', {bubbles:true})); e.dispatchEvent(new Event('change', {bubbles:true}));
+}
+function spStan() {
+  return {karta: 'song', tekst: document.getElementById('song-text').value, styl: document.getElementById('style-prompt').value,
+    gatunki: [...document.querySelectorAll('#genre-chips .chip.active')].map(c => c.textContent.trim()),
+    pola: spPola().map(e => e.type === 'checkbox' ? e.checked : e.value)};
+}
+function spWczytaj(d) {
+  document.getElementById('song-text').value = d.tekst || ''; document.getElementById('style-prompt').value = d.styl || '';
+  document.querySelectorAll('#genre-chips .chip').forEach(c => { const on = (d.gatunki || []).includes(c.textContent.trim());
+    c.classList.toggle('active', on); c.classList.toggle('song', on); });
+  const pola = spPola(); (d.pola || []).forEach((v, i) => { if(pola[i]) spUstaw(pola[i], v); });
+  updateStats();
+}
+async function spListy() {
+  try {
+    const p = (await (await fetch(API+'/projekty')).json()).projekty || [];
+    document.getElementById('sp-lista').innerHTML = p.length ? p.map(x => `<option>${kEsc(x.nazwa)}</option>`).join('') : '<option value="">— brak zapisanych —</option>';
+    const u = (await (await fetch(API+'/timestamps/pliki')).json()).pliki || [];
+    document.getElementById('sp-utwory').innerHTML = u.filter(f => f.name.startsWith('song_')).map(f =>
+      `<option value="${kEsc(f.name)}">${kEsc(f.name)} · ${new Date(f.mtime*1000).toLocaleString('pl-PL',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</option>`).join('');
+  } catch(e) {}
+}
+async function spZapisz() {
+  const n = document.getElementById('sp-nazwa').value.trim(), info = document.getElementById('sp-info');
+  if(!n){ info.textContent = 'wpisz nazwę projektu'; return; }
+  const r = await fetch(API+'/projekty/'+encodeURIComponent(n), {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(spStan())});
+  const d = await r.json();
+  info.textContent = r.ok ? `zapisano: ${n} (${d.zapisano})` : 'nie zapisano: '+(d.detail||r.status);
+  spListy();
+}
+async function spOtworz() {
+  const n = document.getElementById('sp-lista').value, info = document.getElementById('sp-info'); if(!n) return;
+  const r = await fetch(API+'/projekty/'+encodeURIComponent(n));
+  if(!r.ok){ info.textContent = 'nie ma projektu '+n; return; }
+  const d = await r.json(); spWczytaj(d); document.getElementById('sp-nazwa').value = n;
+  info.textContent = `otwarto: ${n} (zapis ${d.zapisano||'?'})`;
+}
+async function spZUtworu() {
+  const f = document.getElementById('sp-utwory').value, info = document.getElementById('sp-info'); if(!f) return;
+  const r = await fetch(API+'/tekst/'+encodeURIComponent(f));
+  if(!r.ok){ info.textContent = 'ten utwór nie ma zapisanego tekstu (powstał przed zapisem tekstów)'; return; }
+  const d = await r.json();
+  document.getElementById('song-text').value = d.lyrics || ''; document.getElementById('style-prompt').value = d.style_prompt || '';
+  document.querySelectorAll('#genre-chips .chip').forEach(c => c.classList.remove('active','song'));   // gatunki sa juz w opisie stylu
+  for (const e of spPola()) {
+    const oi = e.getAttribute('oninput') || '';
+    if(oi.includes('updateDuration') && d.duration) spUstaw(e, d.duration);
+    if(oi.includes("'bpm-val'") && d.bpm) spUstaw(e, d.bpm);
+  }
+  if(d.language) spUstaw(document.getElementById('lang-select'), d.language);
+  if(d.seed != null) spUstaw(document.getElementById('seed-song'), d.seed);
+  updateStats();
+  info.textContent = `wczytano z ${f}: tekst, styl, długość, BPM, język, seed`;
+}
+
+// ---------- zakladki klipu video (Sceny, Keyframe'y, Ruch, Klipy, Montaz)
+const KAPI = API + '/klipy';
+const K_ETAP = {ksceny:'sceny', kkeyframes:'keyframes', kruch:'ruch', kklipy:'klipy', kmontaz:'montaz'};
+const K_START = {ksceny:'▶ PODZIEL I NAPISZ KADRY', kkeyframes:'▶ GENERUJ BRAKUJĄCE KEYFRAME\'Y', kruch:'▶ OBEJRZYJ I NAPISZ RUCH (BRAKUJĄCE)', kklipy:'▶ GENERUJ BRAKUJĄCE KLIPY', kmontaz:'▶ ZŁÓŻ KLIP'};
+let kTryb = null, kDane = null, kTimer = null, kUst = null;
+function kEsc(t){ return String(t??'').replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function kCzas(t){ return Math.floor(t/60)+':'+(t%60).toFixed(1).padStart(4,'0'); }
+async function kWejdz(mode) {
+  kTryb = mode;
+  const m = document.querySelector('.main');
+  Object.keys(K_ETAP).forEach(k => m.classList.toggle(k+'-aktywny', k===mode));
+  document.getElementById('k-start').textContent = K_START[mode];
+  document.getElementById('k-niezaakc').textContent = mode==='ksceny' ? '↻ napisz ponownie niezaakceptowane (bez ręcznych)' : mode==='kruch' ? '↻ niezaakceptowane: napisz tylko brakujące' : '↻ generuj ponownie niezaakceptowane (nowy seed)';
+  document.getElementById('editor-hint').textContent = 'klip video: '+K_ETAP[mode];
+  if(!kUst) await kUstawienia();
+  if(!document.getElementById('k-projekt').options.length) await kProjekty(); else kRysuj();
+  if(mode==='kmontaz') await kNapWczytaj();
+  if(!kTimer) kTimer = setInterval(kOdswiez, 2500);
+  kOdswiez();
+}
+async function kUstawienia() {
+  try { kUst = await (await fetch(KAPI+'/ustawienia')).json(); } catch(e) { return; }
+  document.getElementById('k-styl').value = kUst.styl; document.getElementById('k-llm').value = kUst.llm_model;
+  document.getElementById('k-vlm').value = kUst.vlm_model; await kModeleGemini();
+  document.getElementById('k-llm-silnik').value = kUst.llm_silnik || 'ollama'; document.getElementById('k-vlm-silnik').value = kUst.vlm_silnik || 'ollama';
+  await kModeleOllamy();
+  document.getElementById('k-klucz-stan').textContent = kUst.gemini_klucz_ustawiony ? '(zapisany '+kUst.gemini_klucz_koncowka+')' : '(brak)';
+  kProvider(kUst.provider, true);
+}
+function kProvider(p, bezZapisu) {
+  ['gemini','lokalnie'].forEach(x => document.getElementById('k-prov-'+x).classList.toggle('active', x===p));
+  if(kUst) kUst.provider = p;
+  if(!bezZapisu) kZapiszUst();
+}
+async function kZapiszUst() {
+  const body = {provider: kUst ? kUst.provider : 'gemini', gemini_model: document.getElementById('k-gem-model').value,
+    gemini_klucz: document.getElementById('k-gem-klucz').value, llm_model: document.getElementById('k-llm').value,
+    vlm_model: document.getElementById('k-vlm').value, styl: document.getElementById('k-styl').value,
+    llm_silnik: document.getElementById('k-llm-silnik').value, vlm_silnik: document.getElementById('k-vlm-silnik').value};
+  const r = await fetch(KAPI+'/ustawienia', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+  if(r.ok){ document.getElementById('k-gem-klucz').value = ''; await kUstawienia(); document.getElementById('k-zad').textContent = 'ustawienia zapisane'; }
+}
+async function kModeleGemini() {
+  // lista modeli obrazow Gemini: od najslabszego do najlepszego
+  const sel = document.getElementById('k-gem-model'), wart = kUst.gemini_model;
+  let lista = [];
+  try { lista = (await (await fetch(KAPI+'/modele_gemini')).json()).modele || []; } catch(e) {}
+  if(wart && !lista.some(m => m.id === wart)) lista.push({id: wart, nazwa: wart});
+  sel.innerHTML = lista.map((m, i) => `<option value="${kEsc(m.id)}">${i+1}. ${kEsc(m.nazwa)} — ${kEsc(m.id)}</option>`).join('');
+  sel.value = wart;
+}
+async function kModeleOllamy() {
+  // picker modeli Ollamy; ukryty, gdy wybrana jest Strata
+  let lista = [];
+  try { lista = (await (await fetch(KAPI+'/modele_ollama')).json()).modele || []; } catch(e) {}
+  for (const [rola, wart] of [['llm', kUst.llm_model], ['vlm', kUst.vlm_model]]) {
+    const sel = document.getElementById('k-'+rola), l = lista.includes(wart) || !wart ? lista : [wart, ...lista];
+    sel.innerHTML = l.map(m => `<option value="${kEsc(m)}">${kEsc(m)}</option>`).join('');
+    sel.value = wart;
+    sel.style.display = document.getElementById('k-'+rola+'-silnik').value === 'strata' ? 'none' : '';
+  }
+}
+async function kProjekty() {
+  const sel = document.getElementById('k-projekt'), prev = sel.value;
+  const d = await (await fetch(KAPI+'/projekty')).json();
+  sel.innerHTML = d.projekty.length ? d.projekty.map(p => `<option value="${kEsc(p.nazwa)}">${kEsc(p.nazwa)}${p.sceny ? ' · '+p.sceny+' scen' : ''}</option>`).join('')
+                                    : '<option value="">— najpierw zakładka Timestampy —</option>';
+  if(prev) sel.value = prev;
+  await kWczytajProjekt();
+}
+async function kWczytajProjekt() {
+  const n = document.getElementById('k-projekt').value; kDane = null;
+  if(n){ const r = await fetch(KAPI+'/projekt/'+encodeURIComponent(n)); if(r.ok) kDane = await r.json(); }
+  if(kDane){ document.getElementById('k-temat').value = kDane.temat || ''; if(kDane.styl) document.getElementById('k-styl').value = kDane.styl; }
+  kRysuj();
+}
+function kRysuj() {
+  const lista = document.getElementById('k-lista'), pod = document.getElementById('k-podsum'), mw = document.getElementById('k-montaz-wynik');
+  const n = document.getElementById('k-projekt').value;
+  if(!kDane){ lista.innerHTML = ''; mw.style.display='none'; pod.textContent = n ? 'brak scen — zakładka Sceny → START' : 'wybierz utwór'; return; }
+  const sc = kDane.sceny, ile = k => sc.filter(s => s[k]).length;
+  pod.textContent = `💾 zapis automatyczny: ${katalogWynikow}/klipy/${n}/sceny.json · ${kDane.scenariusz ? 'scenariusz ✓ · ' : ''}${sc.length} scen · kadry ${ile('prompt')} · śpiewak ${sc.filter(s=>s.typ==='spiewak').length} · keyframe'y ${ile('keyframe')} (✓${ile('ok_keyframe')}) · ruch ${ile('prompt_ruch')} (✓${ile('ok_ruch')}) · klipy ${ile('klip')} (✓${ile('ok_klip')}) · kadry ✓${ile('ok_kadr')}`;
+  const plik = p => `${KAPI}/plik/${encodeURIComponent(n)}/${p}`;
+  if(kDane.montaz && kTryb==='kmontaz'){ mw.style.display='block'; mw.innerHTML = `<video controls preload="metadata" src="${plik(kDane.montaz)}?v=${Date.now()}" style="width:100%;max-height:360px;border-radius:6px;background:#000"></video><a class="dl-btn" href="${plik(kDane.montaz)}" download>⬇ ${kEsc(kDane.montaz)}</a>`; }
+  else mw.style.display='none';
+  const zazn = new Set([...document.querySelectorAll('.k-zazn:checked')].map(c=>c.dataset.id));
+  lista.innerHTML = sc.map(s => {
+    const pokaz = kTryb==='ksceny' ? '' : (kTryb==='kklipy'||kTryb==='kmontaz') && s.klip
+      ? `<video controls preload="none" poster="${s.keyframe ? plik(s.keyframe)+'?v='+(s.keyframe_wersja||0) : ''}" src="${plik(s.klip)}"></video>`
+      : (s.keyframe ? `<img src="${plik(s.keyframe)}?v=${s.keyframe_wersja||0}" loading="lazy">` : `<div class="kbrak">brak keyframe'a</div>`);
+    return `<div class="kscena" style="${kPasek(s)}">
+      <input type="checkbox" class="k-zazn" data-id="${s.id}" ${zazn.has(s.id)?'checked':''} onchange="kLicz()" style="width:14px;height:14px;margin-top:4px;">
+      ${kTryb==='ksceny' ? '<div></div>' : `<div>${pokaz}</div>`}
+      <div>
+        <div class="kmeta"><b style="color:var(--text)">${s.id}</b>${kAkceptPrzycisk(s)}${kZnaczki(s)}<span>${kCzas(s.start)}–${kCzas(s.koniec)} (${s.dlugosc.toFixed(1)} s)</span>
+          <span class="kglos">głos: ${kEsc(s.glos)}</span>
+          <select onchange="kEdytuj('${s.id}',{typ:this.value})" ${s.glos==='-'?'disabled':''} style="font-size:10px;padding:2px 4px;">
+            <option value="scena" ${s.typ!=='spiewak'?'selected':''}>scena (i2v)</option><option value="spiewak" ${s.typ==='spiewak'?'selected':''}>śpiewak (S2V)</option></select>
+          ${s.klip?'<span style="color:var(--green)">● klip</span>':''}</div>
+        <div style="font-size:12px;margin-bottom:4px;color:var(--text)">${kEsc(s.tekst) || '<i style="color:var(--muted)">'+kEsc(s.opis_czesci||'instrumental')+'</i>'}</div>
+        ${s.pomysl ? '<div style="font-size:11px;margin-bottom:6px;color:#ef9a9a;font-style:italic">🎬 '+kEsc(s.pomysl)+'</div>' : ''}
+        <textarea placeholder="kadr (prompt obrazu)" onchange="kEdytuj('${s.id}',{prompt:this.value})">${kEsc(s.prompt||'')}</textarea>${kOpis(s,'prompt')}
+        ${kTryb==='ksceny' ? '' : `<textarea placeholder="ruch (prompt ruchu — po obejrzeniu keyframe'a)" onchange="kEdytuj('${s.id}',{prompt_ruch:this.value})" style="margin-top:4px">${kEsc(s.prompt_ruch||'')}</textarea>${kOpis(s,'prompt_ruch')}`}
+      </div></div>`;
+  }).join('');
+  kLicz();
+}
+async function kEdytuj(id, zm) {
+  const n = document.getElementById('k-projekt').value;
+  const r = await fetch(`${KAPI}/projekt/${encodeURIComponent(n)}/scena/${id}`, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(zm)});
+  if(!r.ok){ alert('Nie zapisano: '+((await r.json()).detail||r.status)); }
+  await kWczytajProjekt();
+}
+function kOpis(s, pole) {        // znacznik recznego opisu, poprzednia wersja, napisanie od nowa (tylko w karcie, ktora ten opis pisze)
+  const m = t => `<button class="kbtn" style="padding:1px 7px;font-size:10px;` + t, h = (s['historia_'+pole]||[]).length, w = [];
+  if(s['reczny_'+pole] && s[pole]) w.push('<span style="font-size:10px;color:#4fc3f7" title="poprawiony ręcznie — model go nie nadpisze">✎ ręczny</span>');
+  if(h) w.push(m(`color:#4fc3f7" onclick="kPrzywroc('${s.id}','${pole}')" title="zapisanych wersji: ${h}">↶ poprzednia wersja (${h})</button>`));
+  if(s[pole] && ((pole==='prompt' && kTryb==='ksceny') || (pole==='prompt_ruch' && kTryb==='kruch')))
+    w.push(m(`color:#ffb74d" onclick="kOdNowa('${s.id}')" title="model pisze nowy opis tej sceny">↻ napisz od nowa</button>`));
+  return w.length ? `<div style="display:flex;gap:8px;align-items:center;margin-top:2px;">${w.join('')}</div>` : '';
+}
+async function kPrzywroc(id, pole) {
+  const n = document.getElementById('k-projekt').value;
+  const r = await fetch(`${KAPI}/projekt/${encodeURIComponent(n)}/scena/${id}/przywroc`, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({pole})});
+  if(!r.ok) alert('Nie przywrócono: '+((await r.json()).detail||r.status));
+  await kWczytajProjekt();
+}
+async function kOdNowa(id) {
+  const n = document.getElementById('k-projekt').value;
+  if(!confirm(`${id}: model napisze nowy opis. Obecny zostanie w „poprzednia wersja”.`)) return;
+  const r = await fetch(`${KAPI}/etap/${K_ETAP[kTryb]}`, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({nazwa:n, tylko:id, nadpisz:true})});
+  if(!r.ok) alert('Nie ruszyło: '+((await r.json()).detail||r.status));
+  kOdswiez();
+}
+const K_KROK = {ksceny:'kadr', kkeyframes:'keyframe', kruch:'ruch', kklipy:'klip'};
+const K_POLE = {kadr:'prompt', keyframe:'keyframe', ruch:'prompt_ruch', klip:'klip'};
+function kZnaczki(s) {
+  return ['kadr','keyframe','ruch','klip'].map((k,i) => `<span title="${k}: ${s['ok_'+k]?'zaakceptowany':(s[K_POLE[k]]?'do akceptacji':'brak')}" style="font-size:9px;padding:0 3px;border-radius:3px;${s['ok_'+k]?'background:var(--green);color:#041':(s[K_POLE[k]]?'background:var(--bg4);color:#ffb74d':'color:var(--muted)')}">${'KORV'[i]}</span>`).join('');
+}
+function kAkceptPrzycisk(s) {
+  const k = K_KROK[kTryb]; if(!k || !s[K_POLE[k]]) return '';
+  const ok = !!s['ok_'+k];
+  return ok
+    ? `<button class="kbtn" style="padding:2px 10px;font-size:10px;font-weight:700;background:var(--green);color:#041;border-color:var(--green)" title="kliknij, żeby cofnąć akceptację" onclick="kAkceptuj(['${s.id}'], false)">✓ ZAAKCEPTOWANE</button>`
+    : `<button class="kbtn" style="padding:2px 10px;font-size:10px;color:#ffb74d;border-color:#ffb74d" title="kliknij, żeby zaakceptować" onclick="kAkceptuj(['${s.id}'], true)">○ do akceptacji</button>`;
+}
+function kPasek(s) {           // pasek z lewej: zielony = zaakceptowane w tej karcie, pomaranczowy = do akceptacji
+  const k = K_KROK[kTryb]; if(!k) return '';
+  if(!s[K_POLE[k]]) return 'border-left:4px solid transparent;';
+  return s['ok_'+k] ? 'border-left:4px solid var(--green);' : 'border-left:4px solid #ffb74d;';
+}
+function kLicz() {
+  const n = document.querySelectorAll('.k-zazn:checked').length, el = document.getElementById('k-zazn-licz');
+  if(el) el.textContent = 'zaznaczono: ' + n;
+}
+function kOdznacz() {
+  document.querySelectorAll('.k-zazn').forEach(c => c.checked = false);
+  document.getElementById('k-zazn-wsz').checked = false; kLicz();
+}
+async function kAkceptuj(ids, ok) {
+  const n = document.getElementById('k-projekt').value, k = K_KROK[kTryb]; if(!n || !k) return;
+  const lista = ids || [...document.querySelectorAll('.k-zazn:checked')].map(c=>c.dataset.id);
+  if(!lista.length){ document.getElementById('k-zad').textContent = 'zaznacz sceny na liście'; return; }
+  if(!ids && !confirm(`${ok ? 'Zaakceptować' : 'COFNĄĆ akceptację'} (${k}) dla ${lista.length} scen?\n${lista.join(', ')}`)) return;
+  if(!ids) kOdznacz();
+  const r = await fetch(`${KAPI}/projekt/${encodeURIComponent(n)}/akceptuj`, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({krok:k, ok, sceny: lista})});
+  let d = {}; try { d = await r.json(); } catch(e) {}
+  if(!r.ok){ alert('Nie zapisano akceptacji: '+(d.detail||r.status)); return; }
+  document.getElementById('k-zad').textContent = `${ok?'zaakceptowano':'cofnięto akceptację'}: ${d.zmienione.length}` + (d.bez_wyniku.length ? ` · bez wyniku (pominięte): ${d.bez_wyniku.join(', ')}` : '');
+  await kWczytajProjekt();
+}
+async function kStart(tylkoZazn, niezaakceptowane) {
+  const n = document.getElementById('k-projekt').value; if(!n) return;
+  const tylko = tylkoZazn ? [...document.querySelectorAll('.k-zazn:checked')].map(c=>c.dataset.id).join(',') : '';
+  if(tylkoZazn && !tylko){ document.getElementById('k-zad').textContent = 'zaznacz sceny na liście'; return; }
+  if(tylkoZazn && !confirm(`Wygenerować ponownie ${tylko.split(',').length} zaznaczonych scen?\n${tylko}`)) return;
+  if(tylkoZazn) kOdznacz();
+  if(kTryb==='ksceny') await kZapiszUst();
+  if(kTryb==='kmontaz' && !(await kNapZapisz())) return;
+  const body = {nazwa:n, tylko, temat: document.getElementById('k-temat').value, styl: document.getElementById('k-styl').value,
+    napisy: document.getElementById('k-napisy').checked, rozdzielczosc: document.getElementById('k-rozdz').value,
+    od_nowa: kTryb==='ksceny' && !tylkoZazn && !niezaakceptowane && document.getElementById('k-od-nowa').checked,
+    niezaakceptowane: !!niezaakceptowane};
+  if(body.od_nowa && !confirm('Ułożyć od nowa? Podział, obsada, scenariusz i wszystkie kadry tego utworu zostaną zastąpione.')) return;
+  const r = await fetch(`${KAPI}/etap/${K_ETAP[kTryb]}`, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+  if(!r.ok){ document.getElementById('k-zad').textContent = 'nie ruszyło: '+((await r.json()).detail||r.status); return; }
+  kOdswiez();
+}
+// napisy w montazu: ustawienia projektu (output/klipy/<utwor>/napisy.json), zapis po kazdej zmianie
+const K_NAP = ['pion','poziom','odstep','wielkosc','kolor','podswietlanie','kolor_slowa'];
+function kNapOpis() {
+  const e = id => document.getElementById('k-nap-'+id);
+  e('odstep-v').textContent = e('odstep').value + '%' + (e('pion').value==='srodek' ? ' (nie dotyczy środka)' : '');
+  e('wielkosc-v').textContent = e('wielkosc').value + '% wysokości';
+  e('slowo').style.display = e('podswietlanie').checked ? '' : 'none';
+  document.getElementById('k-nap').style.display = document.getElementById('k-napisy').checked ? '' : 'none';
+}
+async function kNapWczytaj() {
+  const n = document.getElementById('k-projekt').value; if(!n) return;
+  const r = await fetch(`${KAPI}/projekt/${encodeURIComponent(n)}/napisy`); if(!r.ok) return;
+  const d = await r.json();
+  document.getElementById('k-napisy').checked = d.wlaczone;
+  K_NAP.forEach(k => { const el = document.getElementById('k-nap-'+k); if(el.type==='checkbox') el.checked = d[k]; else el.value = d[k]; });
+  document.getElementById('k-nap-info').textContent = '';
+  kNapOpis();
+}
+async function kNapZapisz() {
+  const n = document.getElementById('k-projekt').value; if(!n) return false;
+  const body = {wlaczone: document.getElementById('k-napisy').checked};
+  K_NAP.forEach(k => { const el = document.getElementById('k-nap-'+k); body[k] = el.type==='checkbox' ? el.checked : el.type==='range' ? parseFloat(el.value) : el.value; });
+  kNapOpis();
+  const r = await fetch(`${KAPI}/projekt/${encodeURIComponent(n)}/napisy`, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+  if(!r.ok){ alert('Nie zapisano ustawień napisów: '+((await r.json()).detail||r.status)); return false; }
+  document.getElementById('k-nap-info').textContent = '✓ zapisano dla tego utworu';
+  return true;
+}
+async function kStop(){ await fetch(KAPI+'/stop', {method:'POST'}); kOdswiez(); }
+async function kAkcja(a) {
+  const d = await (await fetch(KAPI+'/'+a, {method:'POST'})).json();
+  document.getElementById('k-zad').textContent = d.info || d.detail || (d.zrobione||[]).join(' · ') || 'ok';
+  kOdswiez();
+}
+let kBylo = false;
+async function kOdswiez() {
+  if(!currentMode.startsWith('k')) return;
+  try {
+    const [st, z] = await Promise.all([(await fetch(KAPI+'/stan')).json(), (await fetch(KAPI+'/zadanie')).json()]);
+    const b = (ok, t) => `<span style="color:${ok?'var(--green)':'var(--muted)'}">${ok?'●':'○'} ${t}</span>`;
+    document.querySelectorAll('#k-llm-silnik option[value=strata], #k-vlm-silnik option[value=strata]').forEach(o => { o.hidden = o.disabled = !st.strata_jest; });
+    document.getElementById('k-stan').innerHTML = [b(st.ace,'ACE-Step'), b(st.ollama,'Ollama'), b(st.comfyui,'ComfyUI'),
+      ...(st.strata_jest ? [b(st.strata, st.strata_startuje ? 'Strata (ładuje się…)' : 'Strata')] : [])].join(' &nbsp; ');
+    document.getElementById('k-log').textContent = z.log.length ? z.log.join('\n') : '—';
+    const lg = document.getElementById('k-log'); lg.scrollTop = lg.scrollHeight;
+    document.getElementById('k-zad').textContent = z.dziala ? `trwa: ${z.etap} (${z.nazwa}) ${z.sekundy} s` : (z.etap ? `ostatnio: ${z.etap} — kod ${z.kod}` : '—');
+    document.getElementById('k-start').disabled = z.dziala;
+    if(z.dziala || kBylo) await kWczytajProjekt();     // na biezaco w trakcie + raz po zakonczeniu
+    kBylo = z.dziala;
+  } catch(e) {}
+}
+
+// ---------- zakladka Timestampy
+async function refreshTimestampSources() {
+  const sel = document.getElementById('ts-src-select');
+  try {
+    const r = await fetch(API+'/timestamps/pliki'); const d = await r.json();
+    const prev = sel.value;
+    // najnowsze pierwsze: nazwa · czas trwania · data powstania
+    const opis = f => { const t = new Date(f.mtime*1000), m = Math.floor(f.dlugosc/60), s = String(Math.round(f.dlugosc%60)).padStart(2,'0');
+      return `${f.name} · ${m}:${s} · ${t.toLocaleString('pl-PL',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}`; };
+    sel.innerHTML = (d.pliki||[]).length ? d.pliki.map(f=>`<option value="${f.path}">${opis(f)}</option>`).join('') : '<option value="">— brak plików w output/ —</option>';
+    if(prev) sel.value = prev;
+    tsSourceChanged();
+  } catch(e) { sel.innerHTML = '<option value="">— Szeptun nie odpowiada —</option>'; }
+}
+async function tsSourceChanged() {
+  const p = document.getElementById('ts-src-select').value;
+  const a = document.getElementById('ts-preview-audio');
+  const st = document.getElementById('ts-status');
+  if(!p){ a.removeAttribute('src'); return; }
+  const nazwa = p.split(/[\\/]/).pop();
+  a.src = API+'/download/'+encodeURIComponent(nazwa);
+  // tekst, z ktorym ten plik powstal - wkleja sie sam
+  try {
+    const r = await fetch(API+'/tekst/'+encodeURIComponent(nazwa));
+    if(r.ok){ const d = await r.json(); document.getElementById('ts-lyrics').value = d.lyrics; st.textContent = 'tekst wklejony automatycznie (' + (d.zrodlo || 'generowanie') + ')'; }
+    else st.textContent = 'brak zapisanego tekstu dla tego pliku — wklej ręcznie';
+  } catch(e) {}
+}
+document.getElementById('ts-src-select').addEventListener('change', tsSourceChanged);
+async function runTimestamps() {
+  const src = document.getElementById('ts-src-select').value;
+  const lyrics = document.getElementById('ts-lyrics').value;
+  const st = document.getElementById('ts-status'), btn = document.getElementById('ts-btn');
+  if(!src){ st.textContent = 'wybierz plik audio'; return; }
+  if(!lyrics.trim()){ st.textContent = 'wklej tekst piosenki po prawej'; return; }
+  btn.disabled = true; const t0 = Date.now();
+  const tik = setInterval(()=>{ st.textContent = 'dopasowuję… '+Math.round((Date.now()-t0)/1000)+' s (log w oknie Szeptuna)'; }, 1000);
+  document.getElementById('ts-links').innerHTML = ''; document.getElementById('ts-result').textContent = '—';
+  try {
+    const r = await fetch(API+'/timestamps', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({src_path: src, lyrics, language: document.getElementById('ts-lang').value,
+                            separacja: document.getElementById('ts-separacja').checked})});
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.detail || ('HTTP '+r.status));
+    st.textContent = `gotowe w ${Math.round((Date.now()-t0)/1000)} s — słów: ${d.slow}, niepewnych: ${d.niepewnych}`;
+    document.getElementById('ts-links').innerHTML = [d.lrc, d.srt, d.json].map(p => { const n = p.split(/[\\/]/).pop();
+      return `<a class="dl-btn" href="${API}/download/${encodeURIComponent(n)}" download="${n}">⬇ ${n}</a>`; }).join('');
+    document.getElementById('ts-result').textContent = (d.linie||[]).join('\n');
+  } catch(e) { st.textContent = 'błąd: '+e.message; }
+  finally { clearInterval(tik); btn.disabled = false; }
+}
+</script>
+</body>
+</html>

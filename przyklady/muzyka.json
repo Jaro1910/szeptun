@@ -1,0 +1,9 @@
+{
+  "settings": {"language": "pl", "format": "ogg"},
+  "items": [
+    {"id": "muzyka_spokojna", "type": "music", "file": "muzyka_spokojna.ogg", "duration": 60, "bpm": 80,
+     "style": "calm acoustic folk, nylon guitar, soft flute, warm room, instrumental"},
+    {"id": "muzyka_akcja", "type": "music", "file": "muzyka_akcja.ogg", "duration": 60, "bpm": 120,
+     "style": "energetic cinematic percussion, low strings, driving rhythm, instrumental"}
+  ]
+}
